@@ -1,0 +1,47 @@
+[gd_scene format=3 uid="uid://chk371paiqxd2"]
+
+[ext_resource type="Script" uid="uid://dwbnrtqdn3a01" path="res://Scripts/ghost_dialogue.gd" id="1_2icm1"]
+
+[sub_resource type="CanvasItemMaterial" id="CanvasItemMaterial_2icm1"]
+
+[sub_resource type="Theme" id="Theme_ofc67"]
+
+[sub_resource type="CanvasItemMaterial" id="CanvasItemMaterial_j3f2g"]
+
+[sub_resource type="Theme" id="Theme_ciryo"]
+
+[node name="GhostDialogue" type="CanvasLayer" unique_id=350621711]
+script = ExtResource("1_2icm1")
+
+[node name="Control" type="Control" parent="." unique_id=762542125]
+layout_mode = 3
+anchors_preset = 0
+offset_right = 40.0
+offset_bottom = 40.0
+
+[node name="Panel" type="Panel" parent="Control" unique_id=737160734]
+modulate = Color(0.5075655, 0.79505634, 0.99173814, 1)
+material = SubResource("CanvasItemMaterial_2icm1")
+layout_mode = 0
+offset_left = 1.0
+offset_top = 497.0
+offset_right = 907.0
+offset_bottom = 605.0
+theme = SubResource("Theme_ofc67")
+
+[node name="VBoxContainer" type="VBoxContainer" parent="Control/Panel" unique_id=1388751111]
+material = SubResource("CanvasItemMaterial_j3f2g")
+layout_mode = 0
+offset_right = 40.0
+offset_bottom = 40.0
+theme = SubResource("Theme_ciryo")
+
+[node name="SpeakerLabel" type="Label" parent="Control/Panel/VBoxContainer" unique_id=1922032337]
+layout_mode = 2
+theme_override_font_sizes/font_size = 30
+text = "Lily:"
+
+[node name="HintLabel" type="Label" parent="Control/Panel/VBoxContainer" unique_id=855817852]
+layout_mode = 2
+theme_override_font_sizes/font_size = 25
+text = "The puzzle has something to do with the number of objects in the room."
