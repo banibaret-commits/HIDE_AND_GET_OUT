@@ -14,6 +14,10 @@ config/name="HIDE_AND_GET_OUT"
 config/features=PackedStringArray("4.7", "Forward Plus")
 config/icon="res://icon.svg"
 
+[autoload]
+
+GameManager="*uid://btt5nm5ofgeqj"
+
 [display]
 
 window/stretch/mode="canvas_items"

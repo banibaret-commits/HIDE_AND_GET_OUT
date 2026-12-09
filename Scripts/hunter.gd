@@ -1,0 +1,804 @@
+
+extends CharacterBody3D
+
+enum State {
+	IDLE,
+	WALKING,
+	CHASING,
+	ATTACKING,
+	END
+}
+
+
+# --------------------------------------------------
+# HUNTER STATE
+# --------------------------------------------------
+
+@export_group("Hunter State")
+@export var current_state: State = State.IDLE
+@export var hunt_started: bool = false
+
+
+# --------------------------------------------------
+# TEST CONFIGURATION
+# --------------------------------------------------
+
+@export_group("Test Configuration")
+@export var enable_player_detection: bool = true
+@export var enable_safe_zone: bool = true
+@export var enable_attack: bool = false
+
+
+# --------------------------------------------------
+# DETECTION
+# --------------------------------------------------
+
+@export_group("Detection")
+@export var player: Node3D
+@export var sight_range: float = 12.0
+@export var field_of_view: float = 140.0
+@export var eye_height: float = 1.2
+@export var player_eye_height: float = 1.0
+
+
+# --------------------------------------------------
+# SAFE ZONE
+# --------------------------------------------------
+
+@export_group("Safe Zone")
+@export var safe_zone: Area3D
+
+var player_inside_safe_zone: bool = false
+
+
+# --------------------------------------------------
+# CHASING
+# --------------------------------------------------
+
+@export_group("Chasing")
+@export var chase_speed: float = 3.0
+@export var chase_update_interval: float = 0.5
+@export var chase_target_threshold: float = 0.8
+
+var chase_update_timer: float = 0.0
+var last_chase_target_position: Vector3 = Vector3.ZERO
+
+
+# --------------------------------------------------
+# ATTACK
+# --------------------------------------------------
+
+@export_group("Attack")
+@export var attack_range: float = 1.5
+@export var attack_duration: float = 2.5
+
+var attack_timer: float = 0.0
+var attack_uses_animation_signal: bool = false
+
+
+# --------------------------------------------------
+# PATROL
+# --------------------------------------------------
+
+@export_group("Patrol")
+@export var waypoints: Array[Marker3D] = []
+@export var walk_speed: float = 3.0
+@export var wait_time: float = 0.2
+
+var current_waypoint_index: int = -1
+var wait_timer: float = 0.0
+var is_waiting: bool = false
+var target_position: Vector3
+
+
+# --------------------------------------------------
+# HUNT START
+# --------------------------------------------------
+
+@export_group("Hunt Start")
+@export var auto_start_delay: float = 1.5
+
+var start_timer: float = 0.0
+
+
+# --------------------------------------------------
+# MOVEMENT
+# --------------------------------------------------
+
+@export_group("Movement")
+@export var turn_speed: float = 8.0
+@export var accel_speed: float = 10.0
+@export var face_positive_z: bool = true
+
+var gravity: float = ProjectSettings.get_setting(
+	"physics/3d/default_gravity"
+)
+
+
+# --------------------------------------------------
+# ANIMATION
+# --------------------------------------------------
+
+@export_group("Animation")
+@export var animator: HunterAnimator
+
+
+# --------------------------------------------------
+# GAME OVER HUD
+# --------------------------------------------------
+
+var game_over_label: Label
+
+
+# --------------------------------------------------
+# NAVIGATION
+# --------------------------------------------------
+
+@onready var nav_agent: NavigationAgent3D = $NavigationAgent3D
+
+
+# --------------------------------------------------
+# READY
+# --------------------------------------------------
+
+func _ready() -> void:
+
+	add_to_group("hunters")
+
+	current_state = State.IDLE
+	start_timer = auto_start_delay
+
+	nav_agent.path_desired_distance = 1.0
+	nav_agent.target_desired_distance = 0.5
+
+	# Only create the Game Over HUD for the attack test.
+	if enable_attack:
+		create_game_over_hud()
+
+	if animator:
+		animator.play_idle()
+
+		if animator.anim_player:
+
+			var anim_player := animator.anim_player
+
+			if not anim_player.animation_finished.is_connected(
+				_on_animation_finished
+			):
+				anim_player.animation_finished.connect(
+					_on_animation_finished
+				)
+
+	if waypoints.is_empty():
+		push_warning("No patrol waypoints assigned!")
+
+	if player == null and enable_player_detection:
+		push_warning("Player is not assigned!")
+
+	if safe_zone == null and enable_safe_zone:
+		push_warning("Safe Zone is not assigned!")
+
+	if safe_zone != null and enable_safe_zone:
+
+		safe_zone.monitoring = true
+
+		if player is PhysicsBody3D:
+			safe_zone.collision_mask = (
+				safe_zone.collision_mask
+				| player.collision_layer
+			)
+
+	await get_tree().physics_frame
+
+	var map_rid := nav_agent.get_navigation_map()
+
+	while map_rid.is_valid() and NavigationServer3D.map_get_iteration_id(map_rid) == 0:
+		await get_tree().physics_frame
+
+
+# --------------------------------------------------
+# GAME OVER HUD
+# --------------------------------------------------
+
+func create_game_over_hud() -> void:
+
+	var canvas := CanvasLayer.new()
+	canvas.name = "GameHUD"
+	add_child(canvas)
+
+	game_over_label = Label.new()
+	game_over_label.name = "GameOverLabel"
+
+	game_over_label.text = "GAME OVER\nYou were killed."
+
+	game_over_label.set_anchors_preset(
+		Control.PRESET_CENTER
+	)
+
+	game_over_label.position = Vector2(-250, -80)
+	game_over_label.size = Vector2(500, 160)
+
+	game_over_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	game_over_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+
+	game_over_label.add_theme_font_size_override(
+		"font_size", 40
+	)
+
+	game_over_label.add_theme_color_override(
+		"font_color", Color.RED
+	)
+
+	game_over_label.visible = false
+
+	canvas.add_child(game_over_label)
+
+
+func show_game_over() -> void:
+
+	if game_over_label == null:
+		create_game_over_hud()
+
+	if game_over_label:
+		game_over_label.visible = true
+
+
+func configure_for_game(
+	target_player: Node3D,
+	protected_zone: Area3D,
+	patrol_points: Array[Marker3D]
+) -> void:
+
+	player = target_player
+	safe_zone = protected_zone
+	enable_player_detection = player != null
+	enable_safe_zone = safe_zone != null
+	enable_attack = true
+
+	if waypoints.is_empty():
+		waypoints = patrol_points
+
+	if safe_zone != null:
+		safe_zone.monitoring = true
+		if player is PhysicsBody3D:
+			safe_zone.collision_mask |= player.collision_layer
+
+
+# --------------------------------------------------
+# PHYSICS PROCESS
+# --------------------------------------------------
+
+func _physics_process(delta: float) -> void:
+
+	if not is_on_floor():
+		velocity.y -= gravity * delta
+
+	if not hunt_started and auto_start_delay > 0.0:
+		start_timer -= delta
+
+		if start_timer <= 0.0:
+			hunt_started = true
+
+	match current_state:
+
+		State.IDLE:
+			handle_idle_state(delta)
+
+		State.WALKING:
+			handle_walking_state(delta)
+
+		State.CHASING:
+			handle_chasing_state(delta)
+
+		State.ATTACKING:
+			handle_attacking_state(delta)
+
+		State.END:
+			velocity.x = 0.0
+			velocity.z = 0.0
+
+	move_and_slide()
+
+
+# ==================================================
+# IDLE
+# ==================================================
+
+func handle_idle_state(delta: float) -> void:
+
+	velocity.x = move_toward(
+		velocity.x,
+		0.0,
+		accel_speed * delta
+	)
+
+	velocity.z = move_toward(
+		velocity.z,
+		0.0,
+		accel_speed * delta
+	)
+
+	if animator:
+		animator.play_idle()
+
+	if hunt_started and not waypoints.is_empty():
+
+		current_state = State.WALKING
+		current_waypoint_index = -1
+
+		set_next_waypoint()
+
+
+# ==================================================
+# WALKING
+# ==================================================
+
+func handle_walking_state(delta: float) -> void:
+
+	if not hunt_started:
+		current_state = State.IDLE
+		return
+
+	if waypoints.is_empty():
+		current_state = State.IDLE
+		return
+
+	if enable_player_detection and can_see_player():
+
+		current_state = State.CHASING
+		is_waiting = false
+
+		velocity.x = 0.0
+		velocity.z = 0.0
+
+		chase_update_timer = 0.0
+		last_chase_target_position = player.global_position
+
+		nav_agent.target_position = player.global_position
+
+		return
+
+	if is_waiting:
+
+		velocity.x = move_toward(
+			velocity.x,
+			0.0,
+			accel_speed * delta
+		)
+
+		velocity.z = move_toward(
+			velocity.z,
+			0.0,
+			accel_speed * delta
+		)
+
+		if animator:
+			animator.play_idle()
+
+		wait_timer -= delta
+
+		if wait_timer <= 0.0:
+
+			is_waiting = false
+			set_next_waypoint()
+
+		return
+
+	var horizontal_distance := Vector2(
+		global_position.x - target_position.x,
+		global_position.z - target_position.z
+	).length()
+
+	if horizontal_distance < 0.7:
+
+		velocity.x = move_toward(
+			velocity.x,
+			0.0,
+			accel_speed * delta
+		)
+
+		velocity.z = move_toward(
+			velocity.z,
+			0.0,
+			accel_speed * delta
+		)
+
+		is_waiting = true
+		wait_timer = wait_time
+
+		if animator:
+			animator.play_idle()
+
+		return
+
+	if nav_agent.is_navigation_finished():
+
+		velocity.x = move_toward(
+			velocity.x,
+			0.0,
+			accel_speed * delta
+		)
+
+		velocity.z = move_toward(
+			velocity.z,
+			0.0,
+			accel_speed * delta
+		)
+
+		return
+
+	var next_position: Vector3 = nav_agent.get_next_path_position()
+
+	var direction: Vector3 = next_position - global_position
+	direction.y = 0.0
+
+	if direction.length() < 0.08:
+		return
+
+	direction = direction.normalized()
+
+	var target_velocity: Vector3 = direction * walk_speed
+
+	velocity.x = move_toward(
+		velocity.x,
+		target_velocity.x,
+		accel_speed * delta
+	)
+
+	velocity.z = move_toward(
+		velocity.z,
+		target_velocity.z,
+		accel_speed * delta
+	)
+
+	rotate_towards(direction, delta)
+
+	if animator:
+		animator.play_walk()
+
+
+# ==================================================
+# CHASING
+# ==================================================
+
+func handle_chasing_state(delta: float) -> void:
+
+	if player == null:
+		return
+
+	if enable_safe_zone and is_player_in_safe_zone():
+
+		return_to_patrol()
+		return
+
+	var distance_to_player := Vector2(
+		global_position.x - player.global_position.x,
+		global_position.z - player.global_position.z
+	).length()
+
+	if enable_attack and distance_to_player <= attack_range:
+
+		start_attack()
+		return
+
+	chase_update_timer -= delta
+
+	if chase_update_timer <= 0.0:
+
+		var player_moved_distance := last_chase_target_position.distance_to(
+			player.global_position
+		)
+
+		if player_moved_distance >= chase_target_threshold:
+
+			nav_agent.target_position = player.global_position
+			last_chase_target_position = player.global_position
+
+		chase_update_timer = chase_update_interval
+
+	if nav_agent.is_navigation_finished():
+
+		velocity.x = 0.0
+		velocity.z = 0.0
+
+		return
+
+	var next_position: Vector3 = nav_agent.get_next_path_position()
+
+	var direction: Vector3 = next_position - global_position
+	direction.y = 0.0
+
+	if direction.length() < 0.08:
+
+		velocity.x = 0.0
+		velocity.z = 0.0
+
+		return
+
+	direction = direction.normalized()
+
+	velocity.x = direction.x * chase_speed
+	velocity.z = direction.z * chase_speed
+
+	rotate_towards(direction, delta)
+
+	if animator:
+		animator.play_chase()
+
+
+# ==================================================
+# RETURN TO PATROL
+# ==================================================
+
+func return_to_patrol() -> void:
+
+	current_state = State.WALKING
+
+	is_waiting = false
+	wait_timer = 0.0
+
+	chase_update_timer = 0.0
+	last_chase_target_position = Vector3.ZERO
+
+	velocity.x = 0.0
+	velocity.z = 0.0
+
+	if animator:
+		animator.play_idle()
+
+	set_next_waypoint()
+
+
+# ==================================================
+# ATTACKING
+# ==================================================
+
+func start_attack() -> void:
+
+	if current_state == State.ATTACKING:
+		return
+
+	current_state = State.ATTACKING
+
+	velocity.x = 0.0
+	velocity.z = 0.0
+
+	attack_timer = attack_duration
+	attack_uses_animation_signal = false
+
+	if animator and animator.anim_player:
+
+		var anim_player := animator.anim_player
+
+		if anim_player.has_animation("StealthAssassination"):
+
+			attack_uses_animation_signal = true
+			animator.play_attack()
+
+
+func handle_attacking_state(delta: float) -> void:
+
+	velocity.x = 0.0
+	velocity.z = 0.0
+
+	if not attack_uses_animation_signal:
+
+		attack_timer -= delta
+
+		if attack_timer <= 0.0:
+			finish_attack()
+
+
+func _on_animation_finished(anim_name: StringName) -> void:
+
+	if current_state != State.ATTACKING:
+		return
+
+	if anim_name == "StealthAssassination":
+		finish_attack()
+
+
+func finish_attack() -> void:
+
+	if current_state != State.ATTACKING:
+		return
+
+	current_state = State.END
+
+	velocity = Vector3.ZERO
+
+	# Make the player disappear.
+	if player != null:
+
+		player.visible = false
+		disable_player_collisions(player)
+
+		player.set_process(false)
+		player.set_physics_process(false)
+
+	# Display the Game Over message.
+	show_game_over()
+
+
+func disable_player_collisions(node: Node) -> void:
+
+	for child in node.get_children():
+
+		if child is CollisionShape3D:
+			child.disabled = true
+
+		elif child is CollisionPolygon3D:
+			child.disabled = true
+
+		disable_player_collisions(child)
+
+
+# ==================================================
+# PLAYER DETECTION
+# ==================================================
+
+func can_see_player() -> bool:
+
+	if player == null:
+		return false
+
+	if enable_safe_zone and is_player_in_safe_zone():
+		return false
+
+	var distance := global_position.distance_to(
+		player.global_position
+	)
+
+	if distance > sight_range:
+		return false
+
+	var direction_to_player := player.global_position - global_position
+	direction_to_player.y = 0.0
+
+	if direction_to_player.length() < 0.001:
+		return true
+
+	direction_to_player = direction_to_player.normalized()
+
+	var forward := global_transform.basis.z
+
+	if not face_positive_z:
+		forward = -forward
+
+	forward.y = 0.0
+	forward = forward.normalized()
+
+	var dot_product: float = clampf(
+		forward.dot(direction_to_player),
+		-1.0,
+		1.0
+	)
+
+	var angle := rad_to_deg(acos(dot_product))
+
+	if angle > field_of_view / 2.0:
+		return false
+
+	var eye_position := global_position + Vector3.UP * eye_height
+
+	var player_position := player.global_position + Vector3.UP * player_eye_height
+
+	var query := PhysicsRayQueryParameters3D.create(
+		eye_position,
+		player_position
+	)
+
+	query.exclude = [get_rid()]
+	query.collision_mask = 0xFFFFFFFF
+
+	var result := get_world_3d().direct_space_state.intersect_ray(query)
+
+	if result.is_empty():
+		return false
+
+	var hit_object: Object = result["collider"]
+	var hit_node := hit_object as Node
+
+	if hit_node == player:
+		return true
+
+	if hit_node != null and player.is_ancestor_of(hit_node):
+		return true
+
+	return false
+
+
+# ==================================================
+# SAFE ZONE DETECTION
+# ==================================================
+
+func is_player_in_safe_zone() -> bool:
+
+	if safe_zone == null or player == null:
+		return false
+
+	if not player is PhysicsBody3D:
+		return false
+
+	return safe_zone.overlaps_body(player)
+
+
+# ==================================================
+# ROTATION
+# ==================================================
+
+func rotate_towards(direction: Vector3, delta: float) -> void:
+
+	var desired_yaw: float
+
+	if face_positive_z:
+		desired_yaw = atan2(direction.x, direction.z)
+	else:
+		desired_yaw = atan2(-direction.x, -direction.z)
+
+	rotation.y = lerp_angle(
+		rotation.y,
+		desired_yaw,
+		turn_speed * delta
+	)
+
+
+# ==================================================
+# PATROL
+# ==================================================
+
+func set_next_waypoint() -> void:
+
+	if waypoints.is_empty():
+		push_warning("No waypoints assigned!")
+		return
+
+	current_waypoint_index = (
+		current_waypoint_index + 1
+	) % waypoints.size()
+
+	var next_waypoint: Marker3D = waypoints[current_waypoint_index]
+
+	if next_waypoint == null:
+
+		push_error(
+			"Waypoint %d is NULL!" % current_waypoint_index
+		)
+
+		return
+
+	target_position = next_waypoint.global_position
+	nav_agent.target_position = target_position
+
+
+# ==================================================
+# STOP HUNT
+# ==================================================
+
+func stop_hunt() -> void:
+
+	hunt_started = false
+	current_state = State.IDLE
+	is_waiting = false
+
+	velocity.x = 0.0
+	velocity.z = 0.0
+
+	if animator:
+		animator.play_idle()
+
+
+# ==================================================
+# START HUNT
+# ==================================================
+
+func start_hunt() -> void:
+
+	hunt_started = true
+
+	if current_state == State.IDLE:
+
+		current_waypoint_index = -1
+		current_state = State.WALKING
+
+		set_next_waypoint()
