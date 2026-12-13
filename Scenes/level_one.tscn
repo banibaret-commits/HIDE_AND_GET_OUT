@@ -7,18 +7,44 @@
 [ext_resource type="Texture2D" uid="uid://b3ypu16adb8at" path="res://Assets/Level_one/door/textures/door1_normal.png" id="6_y3aq0"]
 [ext_resource type="PackedScene" uid="uid://quhfg8f7fwfx" path="res://Scenes/hunter.scn" id="7_3lrk7"]
 [ext_resource type="Script" uid="uid://befvi7sjesdal" path="res://Scripts/level_one.gd" id="8_level_one"]
+[ext_resource type="Script" uid="uid://cwdigpmmumfpu" path="res://Scripts/hunter.gd" id="9_hunter"]
+[ext_resource type="PackedScene" uid="uid://clt46nq5vfrx3" path="res://Assets/Hunter/hunteranim/cac-1794568885073.gltf" id="10_hunter_model"]
+[ext_resource type="Script" uid="uid://8qpku0k3sa4e" path="res://Scripts/hunter_animator.gd" id="11_hunter_animator"]
+[ext_resource type="Texture2D" uid="uid://vqfjgj3rfvev" path="res://Assets/Sky/rogland_clear_night_1k.hdr" id="12_night_sky"]
 
-[sub_resource type="ProceduralSkyMaterial" id="ProceduralSkyMaterial_b7vm3"]
-sky_horizon_color = Color(0.66224277, 0.6717428, 0.6867428, 1)
-ground_horizon_color = Color(0.66224277, 0.6717428, 0.6867428, 1)
+[sub_resource type="BoxShape3D" id="LevelOneFloorShape"]
+size = Vector3(20, 0.2, 30)
 
-[sub_resource type="Sky" id="Sky_gni6d"]
-sky_material = SubResource("ProceduralSkyMaterial_b7vm3")
+[sub_resource type="PanoramaSkyMaterial" id="PanoramaSkyMaterial_level_one"]
+panorama = ExtResource("12_night_sky")
+energy_multiplier = 0.7
+
+[sub_resource type="Sky" id="Sky_level_one"]
+sky_material = SubResource("PanoramaSkyMaterial_level_one")
 
 [sub_resource type="Environment" id="Environment_3lrk7"]
 background_mode = 2
-sky = SubResource("Sky_gni6d")
-glow_enabled = true
+sky = SubResource("Sky_level_one")
+ambient_light_source = 2
+ambient_light_color = Color(0.48, 0.54, 0.7, 1)
+ambient_light_energy = 0.38
+tonemap_mode = 2
+fog_enabled = true
+fog_light_color = Color(0.12, 0.15, 0.19, 1)
+fog_density = 0.018
+
+[sub_resource type="StandardMaterial3D" id="LevelOneCeilingMaterial"]
+albedo_color = Color(0.065, 0.075, 0.1, 1)
+roughness = 0.9
+
+[sub_resource type="PlaneMesh" id="LevelOneCeilingMesh"]
+size = Vector2(20, 30)
+
+[sub_resource type="BoxShape3D" id="LevelOneSafeZoneShape"]
+size = Vector3(2.5, 2.2, 2.5)
+
+[sub_resource type="PlaneMesh" id="LevelOneSafeZoneMesh"]
+size = Vector2(2.5, 2.5)
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_1j0xh"]
 resource_name = "door1"
@@ -145,24 +171,92 @@ shadow_mesh = SubResource("ArrayMesh_nvx5v")
 [sub_resource type="BoxShape3D" id="BoxShape3D_tgw3l"]
 size = Vector3(20.80535, 4, 23.357124)
 
-[sub_resource type="PlaneMesh" id="PlaneMesh_0nfyp"]
-size = Vector2(25, 40)
+[sub_resource type="StandardMaterial3D" id="LevelOneClueBoardMaterial"]
+albedo_color = Color(0.075, 0.09, 0.13, 1)
+roughness = 0.88
 
-[sub_resource type="BoxShape3D" id="BoxShape3D_3lrk7"]
-size = Vector3(20, 0.001, 30)
+[sub_resource type="BoxMesh" id="LevelOneClueBoardMesh"]
+size = Vector3(5.2, 2, 0.12)
+
+[sub_resource type="CapsuleShape3D" id="LevelOneHunterShape"]
+radius = 0.42
+height = 1.9
 
 [node name="Level_One" type="Node3D" unique_id=1433939789]
 script = ExtResource("8_level_one")
 
 [node name="DirectionalLight3D" type="DirectionalLight3D" parent="." unique_id=45570850]
-transform = Transform3D(-0.8660254, -0.43301278, 0.25, 0, 0.49999997, 0.86602545, -0.50000006, 0.75, -0.43301266, 0, 0, 0)
-shadow_enabled = true
+transform = Transform3D(-0.8660254, -0.43301278, 0.25, 0, 0.49999997, 0.86602545, -0.50000006, 0.75, -0.43301266, 0, 21.00626, -18.29141)
+light_color = Color(0.58, 0.66, 0.82, 1)
+light_energy = 0.32
+
+[node name="WarmRoomLamp" type="OmniLight3D" parent="." unique_id=1749070311]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -6, 4.65, 7)
+light_color = Color(1, 0.76, 0.54, 1)
+light_energy = 1.8
+omni_range = 12.0
+
+[node name="ColdHallLamp" type="OmniLight3D" parent="." unique_id=1409230392]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2, 4.65, -4)
+light_color = Color(0.52, 0.62, 0.86, 1)
+light_energy = 1.15
+omni_range = 11.0
+
+[node name="FloorCollider" type="StaticBody3D" parent="." unique_id=1781195294]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1, -0.1, 3)
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="FloorCollider" unique_id=1196508140]
+shape = SubResource("LevelOneFloorShape")
 
 [node name="WorldEnvironment" type="WorldEnvironment" parent="." unique_id=747602919]
 environment = SubResource("Environment_3lrk7")
 
+[node name="Ceiling" type="MeshInstance3D" parent="." unique_id=1709431558]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1, 5.21, 3)
+visible = false
+material_override = SubResource("LevelOneCeilingMaterial")
+mesh = SubResource("LevelOneCeilingMesh")
+
 [node name="First_Floor" parent="." unique_id=1159098477 instance=ExtResource("1_lvfns")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1, 0, 3)
+
+[node name="SafeZones" type="Node3D" parent="First_Floor" unique_id=1770520734]
+
+[node name="SafeZoneA" type="Area3D" parent="First_Floor/SafeZones" unique_id=1756467129 groups=["safe_zones"]]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -6, 0, 13)
+collision_layer = 0
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="First_Floor/SafeZones/SafeZoneA" unique_id=683136647]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.05, 0)
+shape = SubResource("LevelOneSafeZoneShape")
+
+[node name="SafeZoneFloor" type="MeshInstance3D" parent="First_Floor/SafeZones/SafeZoneA" unique_id=1972426455]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.02, 0)
+mesh = SubResource("LevelOneSafeZoneMesh")
+
+[node name="SafeZoneB" type="Area3D" parent="First_Floor/SafeZones" unique_id=184044088 groups=["safe_zones"]]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -8, 0, 7)
+collision_layer = 0
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="First_Floor/SafeZones/SafeZoneB" unique_id=405576321]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.05, 0)
+shape = SubResource("LevelOneSafeZoneShape")
+
+[node name="SafeZoneFloor" type="MeshInstance3D" parent="First_Floor/SafeZones/SafeZoneB" unique_id=616830061]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.02, 0)
+mesh = SubResource("LevelOneSafeZoneMesh")
+
+[node name="SafeZoneC" type="Area3D" parent="First_Floor/SafeZones" unique_id=216475312 groups=["safe_zones"]]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -6, 0, 10)
+collision_layer = 0
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="First_Floor/SafeZones/SafeZoneC" unique_id=809280575]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.05, 0)
+shape = SubResource("LevelOneSafeZoneShape")
+
+[node name="SafeZoneFloor" type="MeshInstance3D" parent="First_Floor/SafeZones/SafeZoneC" unique_id=953755804]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.02, 0)
+mesh = SubResource("LevelOneSafeZoneMesh")
 
 [node name="Door" type="Node3D" parent="." unique_id=1370934037]
 transform = Transform3D(0.01, 0, 0, 0, 0.01, 0, 0, 0, 0.01, -5.2572823, 2.47585, 17.23)
@@ -215,17 +309,62 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 8.402198, -0.0033414364, 0)
 shape = SubResource("BoxShape3D_tgw3l")
 
 [node name="Player" parent="." unique_id=810453740 instance=ExtResource("3_ik1yt")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -6.3125525, 0.6405791, 9.158136)
+transform = Transform3D(-0.8, 0, 0, 0, 0.8, 0, 0, 0, -0.8, -6.3125525, 1.2425041, 10.528044)
 
-[node name="floor" type="MeshInstance3D" parent="." unique_id=1245996078]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.11244631, 0)
-mesh = SubResource("PlaneMesh_0nfyp")
+[node name="ClueBoard" type="MeshInstance3D" parent="." unique_id=1742521899]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -6.5, 2.2, 13.2)
+material_override = SubResource("LevelOneClueBoardMaterial")
+cast_shadow = 0
+mesh = SubResource("LevelOneClueBoardMesh")
 
-[node name="StaticBody3D" type="StaticBody3D" parent="floor" unique_id=1274021080]
+[node name="ClueText" type="Label3D" parent="ClueBoard" unique_id=2020194115]
+transform = Transform3D(-1, 0, -3.2584137e-07, 0, 1, 0, 3.2584137e-07, 0, -1, 0, 0, 0.07)
+billboard = 1
+modulate = Color(0.92, 0.88, 0.75, 1)
+outline_modulate = Color(0.025, 0.035, 0.055, 1)
+text = "WALL CLUE: LOST
+At the old hall, one lost note can hold a key
+left near it; that key aids a dark man
+in a red den each day."
+font_size = 30
+outline_size = 6
 
-[node name="CollisionShape3D" type="CollisionShape3D" parent="floor/StaticBody3D" unique_id=1170551054]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.11049938, 0)
-shape = SubResource("BoxShape3D_3lrk7")
+[node name="Waypoints" type="Node3D" parent="." unique_id=1582800935]
 
-[node name="Hunter" parent="." unique_id=1151626801 instance=ExtResource("7_3lrk7")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -8, 0.92913353, 16)
+[node name="Waypoint1" type="Marker3D" parent="Waypoints" unique_id=19869095]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -8, 1, 9)
+
+[node name="Waypoint2" type="Marker3D" parent="Waypoints" unique_id=1077497926]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -7, 1, 12)
+
+[node name="Waypoint3" type="Marker3D" parent="Waypoints" unique_id=2136794950]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4, 1, 15)
+
+[node name="Waypoint4" type="Marker3D" parent="Waypoints" unique_id=2019936657]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -9, 1, 15)
+
+[node name="Hunter" type="CharacterBody3D" parent="." unique_id=310612750 node_paths=PackedStringArray("animator")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -8, 1, 11)
+script = ExtResource("9_hunter")
+enable_attack = true
+sight_range = 10.0
+field_of_view = 105.0
+chase_speed = 4.2
+attack_range = 1.35
+walk_speed = 2.1
+auto_start_delay = 4.0
+animator = NodePath("HunterAnimator")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Hunter" unique_id=168284859]
+shape = SubResource("LevelOneHunterShape")
+
+[node name="HunterAnimator" type="Node" parent="Hunter" unique_id=1084266084 node_paths=PackedStringArray("anim_player")]
+script = ExtResource("11_hunter_animator")
+anim_player = NodePath("../HunterModel/AnimationPlayer")
+
+[node name="HunterModel" parent="Hunter" unique_id=1171975 instance=ExtResource("10_hunter_model")]
+transform = Transform3D(0.01, 0, 0, 0, 0.01, 0, 0, 0, 0.01, 0, -1, 0)
+
+[node name="NavigationAgent3D" type="NavigationAgent3D" parent="Hunter" unique_id=530801]
+path_desired_distance = 0.5
+target_desired_distance = 0.5

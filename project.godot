@@ -11,7 +11,8 @@ config_version=5
 [application]
 
 config/name="HIDE_AND_GET_OUT"
-run/main_scene="res://Scenes/floor_1.tscn"
+run/main_scene="res://Scenes/level_one.tscn"
+run/max_fps=60
 config/features=PackedStringArray("4.7", "Forward Plus")
 config/icon="res://icon.svg"
 
@@ -21,6 +22,9 @@ GameManager="*uid://btt5nm5ofgeqj"
 
 [display]
 
+window/size/viewport_width=1280
+window/size/viewport_height=720
+window/vsync/vsync_mode=0
 window/stretch/mode="canvas_items"
 window/stretch/aspect="expand"
 
@@ -31,3 +35,5 @@ window/stretch/aspect="expand"
 [rendering]
 
 rendering_device/driver.windows="d3d12"
+anti_aliasing/quality/msaa_3d=0
+scaling_3d/scale=0.85
