@@ -1,3 +1,4 @@
+
 extends Node3D
 
 const EXIT_CODE := "4196"
@@ -10,6 +11,12 @@ const AMBIENT_MUSIC := preload(
 const WARNING_MUSIC := preload(
 	"res://Assets/Horror SFX Volume 1 - Drones 1 OGG/Horror Pack 1/Drones/horror_01_drone_05.ogg"
 )
+
+const HINTS: Array[String] = [
+	"Read the four phrases in order; each gives one digit.",
+	"Count the hooks, mirror, cuts, then knots.",
+	"The exit code is 4196."
+]
 
 @onready var player: CharacterBody3D = $Player
 @onready var lily: CharacterBody3D = $Ghost_Lily
@@ -51,12 +58,6 @@ var feedback_label: Label
 var hint_button: Button
 var completion_label: Label
 
-const HINTS: Array[String] = [
-	"Read the four phrases in order; each gives one digit.",
-	"Count the hooks, mirror, cuts, then knots.",
-	"The exit code is 4196."
-]
-
 
 func _ready() -> void:
 	_build_hud()
@@ -92,47 +93,60 @@ func _ready() -> void:
 	player.call("set_controls_enabled", true)
 	if not player.is_connected("interact_requested", _on_player_interact_requested):
 		player.connect("interact_requested", _on_player_interact_requested)
+
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+
 	await get_tree().physics_frame
+
 	var navigation_map := navigation_agent.get_navigation_map()
 	while (
 		navigation_map.is_valid()
 		and NavigationServer3D.map_get_iteration_id(navigation_map) == 0
 	):
 		await get_tree().physics_frame
+
 	navigation_ready = navigation_map.is_valid()
+
 	if not navigation_ready:
 		push_error("Level Two requires a ready navigation map for Lily and the Hunter.")
 		return
+
 	status_label.text = "Follow the four-line clue beside the entrance door, then enter its digits at the exit."
 	_refresh_prompt()
 
 
 func _process(delta: float) -> void:
 	fps_timer += delta
+
 	if fps_timer >= 0.5:
 		fps_timer = 0.0
 		var current_fps := Engine.get_frames_per_second()
 		var viewport := get_viewport()
+
 		if current_fps < 30:
 			low_fps_samples += 1
 			high_fps_samples = 0
+
 			if low_fps_samples >= 3 and viewport.scaling_3d_scale > 0.55:
 				viewport.scaling_3d_scale = maxf(0.55, viewport.scaling_3d_scale - 0.1)
 				low_fps_samples = 0
+
 		elif current_fps > 45:
 			high_fps_samples += 1
 			low_fps_samples = 0
+
 			if high_fps_samples >= 6 and viewport.scaling_3d_scale < 0.85:
 				viewport.scaling_3d_scale = minf(0.85, viewport.scaling_3d_scale + 0.05)
 				high_fps_samples = 0
 		else:
 			low_fps_samples = 0
 			high_fps_samples = 0
+
 		fps_label.text = "FPS: %d | 3D: %d%%" % [
 			current_fps,
 			roundi(viewport.scaling_3d_scale * 100.0)
 		]
+
 		fps_label.add_theme_color_override(
 			"font_color",
 			Color(0.5, 1.0, 0.62) if current_fps >= 30 else Color(1.0, 0.62, 0.35)
@@ -140,15 +154,18 @@ func _process(delta: float) -> void:
 
 	if is_talking:
 		dialogue_timer -= delta
+
 		if dialogue_timer <= 0.0:
 			is_talking = false
 			dialogue_label.hide()
+
 	_update_hunter_indicator()
 
 
 func _physics_process(_delta: float) -> void:
 	if level_complete:
 		return
+
 	hunter_warning_cooldown = maxf(0.0, hunter_warning_cooldown - _delta)
 	_update_hunter_state()
 	_update_lily()
@@ -164,12 +181,14 @@ func _unhandled_input(event: InputEvent) -> void:
 		_close_puzzle()
 	else:
 		player.call("toggle_pause_menu")
+
 	get_viewport().set_input_as_handled()
 
 
 func _on_player_interact_requested() -> void:
 	if level_complete or puzzle_open:
 		return
+
 	if _is_near_exit():
 		_open_puzzle()
 
@@ -340,54 +359,68 @@ func _start_music(stream: AudioStream, volume: float, player_name: String) -> vo
 	ambient_player.stream = stream
 	ambient_player.volume_db = volume
 	add_child(ambient_player)
+
 	if ambient_player.stream is AudioStreamOggVorbis:
 		var ogg_stream := ambient_player.stream as AudioStreamOggVorbis
 		ogg_stream.loop = true
+
 	ambient_player.play()
 
 
 func _update_hunter_state() -> void:
 	var hunting := int(hunter.get("current_state")) == 2
 	var player_hidden := bool(hunter.call("is_player_in_safe_zone"))
+
 	var warning_distance := (
 		HUNTER_WARNING_RESET_DISTANCE if hunter_was_near else HUNTER_WARNING_DISTANCE
 	)
+
 	var hunter_near := (
 		bool(hunter.get("hunt_started"))
 		and not player_hidden
 		and player.global_position.distance_to(hunter.global_position) <= warning_distance
 	)
+
 	if hunting and not was_chasing:
 		warning_player.play()
 		_show_lily_message("The hunter sees you! Follow me to the marked hiding place.", 5.0)
 		status_label.text = "HIDE! Reach the glowing safe zone before the hunter catches you."
 		hunter_warning_cooldown = HUNTER_WARNING_REPEAT_SECONDS
+
 	elif not hunting and was_chasing:
 		warning_player.stop()
+
 		if player_hidden:
 			status_label.text = "Safe! The hunter cannot see you here."
 		else:
 			status_label.text = "The hunter has lost you. Find the clue and unlock the exit."
+
 	elif not hunting and hunter_near and not hunter_was_near:
 		warning_player.play()
 		_show_lily_message("The hunter is close! Run to the glowing green safe zone now.", 5.0)
 		status_label.text = "Lily warns the hunter is nearby! Run to the green safe zone."
 		hunter_warning_cooldown = HUNTER_WARNING_REPEAT_SECONDS
+
 	elif not hunting and not hunter_near and hunter_was_near:
 		warning_player.stop()
+
 		if player_hidden:
 			status_label.text = "Safe! The hunter cannot see you here."
 		else:
 			status_label.text = "The hunter has moved away. Continue solving the clue."
+
 	elif (hunting or hunter_near) and not player_hidden and hunter_warning_cooldown <= 0.0:
 		warning_player.play()
 		_show_lily_message("Keep moving! The hunter is still nearby; run to the green safe zone.", 5.0)
 		status_label.text = "The hunter is still nearby. Keep running to the green safe zone."
 		hunter_warning_cooldown = HUNTER_WARNING_REPEAT_SECONDS
+
 	if not hunting and not hunter_near:
 		hunter_warning_cooldown = 0.0
+
 	hunter_was_near = hunter_near
 	was_chasing = hunting
+
 	if selected_safe_zone != null:
 		hunter.set("safe_zone", selected_safe_zone)
 
@@ -395,31 +428,40 @@ func _update_hunter_state() -> void:
 func _update_safe_zone_state() -> void:
 	if selected_safe_zone == null:
 		return
+
 	var player_hidden := bool(hunter.call("is_player_in_safe_zone"))
+
 	if player_hidden != safe_zone_displayed_hidden:
 		safe_zone_displayed_hidden = player_hidden
 		_set_safe_zone_materials(player_hidden)
+
 	if player_hidden and was_chasing:
 		status_label.text = "Safe! The hunter cannot see you here."
+
 		if warning_player.playing:
 			warning_player.stop()
 
 
 func _set_safe_zone_materials(player_hidden: bool) -> void:
 	safe_zone_displayed_hidden = player_hidden
+
 	for zone in safe_zones:
 		var marker := zone.get_node_or_null("SafeZoneFloor") as MeshInstance3D
+
 		if marker == null:
 			continue
+
 		var is_active_zone := zone == selected_safe_zone
 		var material := StandardMaterial3D.new()
 		material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+
 		if is_active_zone:
 			material.albedo_color = Color(0.12, 0.95, 0.32, 0.55)
 			material.emission = Color(0.05, 0.7, 0.1)
 		else:
 			material.albedo_color = Color(0.55, 0.08, 0.08, 0.45)
 			material.emission = Color(0.22, 0.01, 0.01)
+
 		material.emission_enabled = true
 		material.emission_energy_multiplier = 1.4
 		material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
@@ -432,27 +474,34 @@ func _update_lily() -> void:
 		return
 
 	lily.global_position.y = player.global_position.y
+
 	var follow_target := (
 		player.global_position
 		+ player.global_transform.basis.x.normalized() * 1.2
 		- player.global_transform.basis.z.normalized() * 1.8
 	)
+
 	follow_target.y = lily.global_position.y
+
 	var hunting := int(hunter.get("current_state")) == 2
+
 	if hunting and selected_safe_zone != null:
 		follow_target = selected_safe_zone.global_position
 		follow_target.y = lily.global_position.y
 
 	if _xz_distance(lily.global_position, follow_target) <= 1.3:
 		_stop_lily()
+
 		if lily.has_method("change_state"):
 			lily.call("change_state", 0)
+
 		return
 
 	navigation_agent.target_position = follow_target
 	var next_position := navigation_agent.get_next_path_position()
 	var direction := next_position - lily.global_position
 	direction.y = 0.0
+
 	if direction.length() <= 0.05:
 		_stop_lily()
 		return
@@ -460,8 +509,10 @@ func _update_lily() -> void:
 	direction = direction.normalized()
 	lily.velocity.x = direction.x * (2.2 if hunting else 1.8)
 	lily.velocity.z = direction.z * (2.2 if hunting else 1.8)
+
 	lily.look_at(lily.global_position - direction, Vector3.UP)
 	lily.move_and_slide()
+
 	if lily.has_method("change_state"):
 		lily.call("change_state", 2 if hunting else 1)
 
@@ -476,6 +527,7 @@ func _show_lily_message(message: String, duration: float) -> void:
 	dialogue_timer = duration
 	dialogue_label.text = "Lily: " + message
 	dialogue_label.show()
+
 	if lily.has_method("change_state"):
 		lily.call("change_state", 3)
 
@@ -505,42 +557,76 @@ func _submit_current_answer() -> void:
 func _submit_answer(answer: String) -> void:
 	if not puzzle_open or level_complete:
 		return
+
 	if answer.length() != EXIT_CODE.length() or not answer.is_valid_int():
 		feedback_label.text = "Enter exactly four digits."
 		return
+
 	if answer != EXIT_CODE:
 		feedback_label.text = "Incorrect. Read the clue from top to bottom."
 		answer_input.select_all()
 		return
 
+	# Correct code: unlock the exit.
 	level_complete = true
 	puzzle_open = false
 	puzzle_panel.hide()
 	prompt_label.hide()
+
 	status_label.text = "The lock clicks open..."
 	player.call("set_controls_enabled", false)
+
 	door_blocker.set_deferred("disabled", true)
-	hunter.call("stop_hunt")
+
+	if hunter.has_method("stop_hunt"):
+		hunter.call("stop_hunt")
+
 	warning_player.stop()
+
+	# Open the door.
 	var tween := create_tween()
 	tween.tween_property(door_leaf, "rotation:y", -PI * 0.5, 0.8)
 	await tween.finished
+
+	# Display the completion message.
+	completion_label.text = "YOU ESCAPED\nThe third-floor exit is open."
 	completion_label.show()
+
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 
+	# Brief pause before loading Level Three.
+	await get_tree().create_timer(1.5).timeout
 
+	# Load Level Three.
+	var error := get_tree().change_scene_to_file(
+		"res://Scenes/level_three.tscn"
+	)
+
+	if error != OK:
+		level_complete = false
+		completion_label.hide()
+		status_label.text = "Could not load Level Three. Error: %d" % error
+		push_error("Failed to load res://Scenes/level_three.tscn. Error: %d" % error)
+		player.call("set_controls_enabled", true)
+
+
+# FIX: This function was missing from your original script.
 func _give_hint() -> void:
 	if hint_count >= HINTS.size():
-		feedback_label.text = "Lily has shared all her hints."
+		_show_lily_message("I've already shared all the clues I know.", 3.0)
 		return
-	_show_lily_message(HINTS[hint_count], 6.0)
+
+	var hint := HINTS[hint_count]
 	hint_count += 1
+
 	_update_hint_button()
+	_show_lily_message(hint, 4.0)
 
 
 func _update_hint_button() -> void:
 	if hint_button != null:
 		hint_button.text = "Ask Lily (%d/3)" % hint_count
+		hint_button.disabled = hint_count >= HINTS.size()
 
 
 func _is_near_exit() -> bool:
@@ -568,11 +654,13 @@ func _update_hunter_indicator() -> void:
 		return
 
 	var distance := _xz_distance(player.global_position, hunter.global_position)
+
 	if distance > 32.0:
 		hunter_indicator_label.hide()
 		return
 
 	var camera := player.get_node_or_null("Head/SpringArm3D/Camera3D") as Camera3D
+
 	if camera == null:
 		push_error("Player camera is missing; Hunter direction cannot be shown.")
 		return
@@ -581,11 +669,15 @@ func _update_hunter_indicator() -> void:
 		camera.global_transform.basis.inverse()
 		* (hunter.global_position - camera.global_position)
 	)
+
 	var direction_text := "AHEAD"
+
 	if local_direction.z > 0.0:
 		direction_text = "BEHIND"
+
 		if absf(local_direction.x) > absf(local_direction.z) * 0.45:
 			direction_text += " RIGHT" if local_direction.x > 0.0 else " LEFT"
+
 	elif absf(local_direction.x) > absf(local_direction.z) * 0.45:
 		direction_text = "RIGHT" if local_direction.x > 0.0 else "LEFT"
 
