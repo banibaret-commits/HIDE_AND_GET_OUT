@@ -23,61 +23,70 @@ agent_max_climb = 0.5
 size = Vector2(20, 30)
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_0cu34"]
-albedo_color = Color(0.3529412, 0.3764706, 0.2627451, 1)
+albedo_color = Color(0.145, 0.19, 0.19, 1)
+roughness = 0.88
 
 [sub_resource type="BoxMesh" id="BoxMesh_0nfyp"]
-size = Vector3(1, 5, 30)
+size = Vector3(1, 5.2, 30)
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_b65p7"]
-albedo_color = Color(0.6784314, 0.43529412, 0.43137255, 1)
+albedo_color = Color(0.22, 0.27, 0.31, 1)
+roughness = 0.82
 
 [sub_resource type="BoxShape3D" id="BoxShape3D_wrjpk"]
-size = Vector3(1, 5, 30)
+size = Vector3(1, 5.2, 30)
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_ofgdy"]
-albedo_color = Color(0.6784314, 0.43529412, 0.43137255, 1)
+albedo_color = Color(0.22, 0.27, 0.31, 1)
+roughness = 0.82
 
 [sub_resource type="BoxMesh" id="BoxMesh_6qinh"]
-size = Vector3(20, 5, 1)
+size = Vector3(20, 5.2, 1)
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_lctj3"]
-albedo_color = Color(0.43529412, 0.25882354, 0.25490198, 1)
+albedo_color = Color(0.16, 0.22, 0.26, 1)
+roughness = 0.84
 
 [sub_resource type="BoxShape3D" id="BoxShape3D_t8r24"]
-size = Vector3(20, 5, 1)
+size = Vector3(20, 5.2, 1)
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_5jsnk"]
-albedo_color = Color(0.4370986, 0.25703484, 0.25524065, 1)
+albedo_color = Color(0.16, 0.22, 0.26, 1)
+roughness = 0.84
 
 [sub_resource type="BoxMesh" id="BoxMesh_t8r24"]
-size = Vector3(15, 5, 1)
+size = Vector3(15, 5.2, 1)
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_gduir"]
-albedo_color = Color(0.44313726, 0.37254903, 0.3647059, 1)
+albedo_color = Color(0.25, 0.23, 0.29, 1)
+roughness = 0.86
 
 [sub_resource type="BoxShape3D" id="BoxShape3D_n014e"]
-size = Vector3(15, 5, 1)
+size = Vector3(15, 5.2, 1)
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_5sbni"]
-albedo_color = Color(0.44313726, 0.37254903, 0.3647059, 1)
+albedo_color = Color(0.25, 0.23, 0.29, 1)
+roughness = 0.86
 
 [sub_resource type="BoxShape3D" id="BoxShape3D_h2c1m"]
-size = Vector3(15, 5, 1)
+size = Vector3(15, 5.2, 1)
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_nrw4g"]
-albedo_color = Color(0.44313726, 0.37254903, 0.3647059, 1)
+albedo_color = Color(0.25, 0.23, 0.29, 1)
+roughness = 0.86
 
 [sub_resource type="BoxShape3D" id="BoxShape3D_wnvbw"]
-size = Vector3(15, 5, 1)
+size = Vector3(15, 5.2, 1)
 
 [sub_resource type="BoxMesh" id="BoxMesh_0cu34"]
-size = Vector3(1, 5, 10)
+size = Vector3(1, 5.2, 10)
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_hd34f"]
-albedo_color = Color(0.44313726, 0.37254903, 0.3647059, 1)
+albedo_color = Color(0.25, 0.23, 0.29, 1)
+roughness = 0.86
 
 [sub_resource type="BoxShape3D" id="BoxShape3D_33l0l"]
-size = Vector3(1, 5, 10)
+size = Vector3(1, 5.2, 10)
 
 [sub_resource type="PrismMesh" id="PrismMesh_0nfyp"]
 size = Vector3(2, 0.5, 2)
@@ -249,7 +258,7 @@ surface_material_override/0 = SubResource("StandardMaterial3D_0cu34")
 [node name="Walls" type="Node3D" parent="." unique_id=2086012014 groups=["navigation_mesh_source_group"]]
 
 [node name="Wall" type="MeshInstance3D" parent="Walls" unique_id=1974846528]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 9.452581, 2.6199236, 0)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 9.452581, 2.6, 0)
 mesh = SubResource("BoxMesh_0nfyp")
 surface_material_override/0 = SubResource("StandardMaterial3D_b65p7")
 
@@ -259,7 +268,7 @@ surface_material_override/0 = SubResource("StandardMaterial3D_b65p7")
 shape = SubResource("BoxShape3D_wrjpk")
 
 [node name="Wall8" type="MeshInstance3D" parent="Walls" unique_id=1148187848]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -9.76889, 2.5517244, -0.037574768)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -9.76889, 2.6, -0.037574768)
 mesh = SubResource("BoxMesh_0nfyp")
 surface_material_override/0 = SubResource("StandardMaterial3D_ofgdy")
 
@@ -269,7 +278,7 @@ surface_material_override/0 = SubResource("StandardMaterial3D_ofgdy")
 shape = SubResource("BoxShape3D_wrjpk")
 
 [node name="Wall2" type="MeshInstance3D" parent="Walls" unique_id=1536781646]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.5203552, -14.926436)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.6, -14.926436)
 mesh = SubResource("BoxMesh_6qinh")
 surface_material_override/0 = SubResource("StandardMaterial3D_lctj3")
 
@@ -279,7 +288,7 @@ surface_material_override/0 = SubResource("StandardMaterial3D_lctj3")
 shape = SubResource("BoxShape3D_t8r24")
 
 [node name="Wall6" type="MeshInstance3D" parent="Walls" unique_id=746470235]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.10836887, 2.5175319, 15.341237)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.10836887, 2.6, 15.341237)
 mesh = SubResource("BoxMesh_6qinh")
 surface_material_override/0 = SubResource("StandardMaterial3D_5jsnk")
 
@@ -289,7 +298,7 @@ surface_material_override/0 = SubResource("StandardMaterial3D_5jsnk")
 shape = SubResource("BoxShape3D_t8r24")
 
 [node name="Wall3" type="MeshInstance3D" parent="Walls" unique_id=1481041070]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.4225016, 2.460834, -9.5183735)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.4225016, 2.6, -9.5183735)
 mesh = SubResource("BoxMesh_t8r24")
 surface_material_override/0 = SubResource("StandardMaterial3D_gduir")
 
@@ -299,7 +308,7 @@ surface_material_override/0 = SubResource("StandardMaterial3D_gduir")
 shape = SubResource("BoxShape3D_n014e")
 
 [node name="Wall4" type="MeshInstance3D" parent="Walls" unique_id=555266891]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.1118374, 2.540361, -4.879328)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.1118374, 2.6, -4.879328)
 mesh = SubResource("BoxMesh_t8r24")
 surface_material_override/0 = SubResource("StandardMaterial3D_5sbni")
 
@@ -309,7 +318,7 @@ surface_material_override/0 = SubResource("StandardMaterial3D_5sbni")
 shape = SubResource("BoxShape3D_h2c1m")
 
 [node name="Wall5" type="MeshInstance3D" parent="Walls" unique_id=703912966]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.4392118, 2.4935827, -0.09944153)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.4392118, 2.6, -0.09944153)
 mesh = SubResource("BoxMesh_t8r24")
 surface_material_override/0 = SubResource("StandardMaterial3D_nrw4g")
 
@@ -319,7 +328,7 @@ surface_material_override/0 = SubResource("StandardMaterial3D_nrw4g")
 shape = SubResource("BoxShape3D_wnvbw")
 
 [node name="Wall7" type="MeshInstance3D" parent="Walls" unique_id=1103590578]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4.459607, 2.385601, 10.12258)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4.459607, 2.6, 10.12258)
 mesh = SubResource("BoxMesh_0cu34")
 surface_material_override/0 = SubResource("StandardMaterial3D_hd34f")
 
