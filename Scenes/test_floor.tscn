@@ -4,14 +4,13 @@
 [ext_resource type="PackedScene" uid="uid://ctkvujdfecatk" path="res://Scenes/player.tscn" id="1_cxfwd"]
 [ext_resource type="PackedScene" uid="uid://chk371paiqxd2" path="res://Scenes/ghost_dialogue.tscn" id="3_pj46i"]
 [ext_resource type="PackedScene" uid="uid://bgsm04wa6hvra" path="res://Scenes/ghost_lily.tscn" id="4_cwuda"]
-[ext_resource type="Script" path="res://Scripts/hunter.gd" id="5_hunter"]
+[ext_resource type="Script" uid="uid://cwdigpmmumfpu" path="res://Scripts/hunter.gd" id="5_hunter"]
 
 [sub_resource type="ProceduralSkyMaterial" id="ProceduralSkyMaterial_vanr1"]
 sky_top_color = Color(0.42, 0.63, 0.88, 1)
 sky_horizon_color = Color(0.78, 0.84, 0.92, 1)
 ground_bottom_color = Color(0.38, 0.39, 0.42, 1)
 ground_horizon_color = Color(0.72, 0.73, 0.76, 1)
-energy_multiplier = 1.0
 
 [sub_resource type="Sky" id="Sky_cxfwd"]
 sky_material = SubResource("ProceduralSkyMaterial_vanr1")
@@ -22,28 +21,15 @@ sky = SubResource("Sky_cxfwd")
 ambient_light_source = 2
 ambient_light_color = Color(0.72, 0.74, 0.78, 1)
 ambient_light_energy = 0.85
-fog_enabled = false
-glow_enabled = false
 adjustment_enabled = true
-adjustment_brightness = 1.0
-adjustment_contrast = 1.0
-adjustment_saturation = 1.0
-
-[sub_resource type="StandardMaterial3D" id="FloorMaterial"]
-albedo_color = Color(0.38, 0.37, 0.34, 1)
-roughness = 0.92
-
-[sub_resource type="StandardMaterial3D" id="WallMaterial"]
-albedo_color = Color(0.62, 0.66, 0.7, 1)
-roughness = 0.88
-
-[sub_resource type="StandardMaterial3D" id="WallMaterial2"]
-albedo_color = Color(0.7, 0.64, 0.55, 1)
-roughness = 0.9
 
 [sub_resource type="NavigationMesh" id="NavigationMesh_0nfyp"]
 vertices = PackedVector3Array(0.5, 0.4307208, 3.5, -4.5, 0.4307208, 3.5, -4.5, 0.4307208, 4.5, 4.5, 0.4307208, 4.5, -0.5, 0.4307208, -1.75, 4.5, 0.4307208, -2, 4.5, 0.4307208, -4.5, -4.5, 0.4307208, -4.5, 0.75, 0.4307208, 1.5, 4.5, 0.4307208, 0.25, -4.5, 0.4307208, 1.25, -0.25, 0.4307208, 0.25)
 polygons = [PackedInt32Array(1, 0, 2), PackedInt32Array(2, 0, 3), PackedInt32Array(5, 4, 6), PackedInt32Array(6, 4, 7), PackedInt32Array(0, 8, 3), PackedInt32Array(3, 8, 9), PackedInt32Array(11, 10, 4), PackedInt32Array(4, 10, 7), PackedInt32Array(9, 8, 11), PackedInt32Array(11, 8, 10)]
+
+[sub_resource type="StandardMaterial3D" id="FloorMaterial"]
+albedo_color = Color(0.38, 0.37, 0.34, 1)
+roughness = 0.92
 
 [sub_resource type="PlaneMesh" id="PlaneMesh_0nfyp"]
 size = Vector2(10, 10)
@@ -51,11 +37,19 @@ size = Vector2(10, 10)
 [sub_resource type="BoxShape3D" id="BoxShape3D_cdus1"]
 size = Vector3(10, 0.001, 10)
 
+[sub_resource type="StandardMaterial3D" id="WallMaterial"]
+albedo_color = Color(0.62, 0.66, 0.7, 1)
+roughness = 0.88
+
 [sub_resource type="BoxMesh" id="BoxMesh_0nfyp"]
 size = Vector3(5, 1.5, 1)
 
 [sub_resource type="BoxShape3D" id="BoxShape3D_4o8ct"]
 size = Vector3(5, 1.5, 1)
+
+[sub_resource type="StandardMaterial3D" id="WallMaterial2"]
+albedo_color = Color(0.7, 0.64, 0.55, 1)
+roughness = 0.9
 
 [sub_resource type="BoxShape3D" id="BoxShape3D_pj46i"]
 size = Vector3(5, 1.5, 1)
@@ -92,30 +86,28 @@ light_color = Color(1, 0.96, 0.88, 1)
 light_energy = 0.9
 shadow_enabled = true
 
-[node name="RoomFillLight" type="OmniLight3D" parent="."]
+[node name="RoomFillLight" type="OmniLight3D" parent="." unique_id=623614452]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2, 2.3, -2)
 light_color = Color(0.86, 0.91, 1, 1)
 light_energy = 1.25
-omni_range = 8.0
 shadow_enabled = true
+omni_range = 8.0
 
-[node name="WarmFillLight" type="OmniLight3D" parent="."]
+[node name="WarmFillLight" type="OmniLight3D" parent="." unique_id=1880091978]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3, 2.2, 3)
 light_color = Color(1, 0.9, 0.76, 1)
-light_energy = 1.0
 omni_range = 6.0
 
-[node name="SecondFillLight" type="OmniLight3D" parent="."]
+[node name="SecondFillLight" type="OmniLight3D" parent="." unique_id=1273006901]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3, 2.1, -3)
 light_color = Color(0.92, 0.95, 1, 1)
 light_energy = 1.15
 omni_range = 7.0
 
-[node name="ExitWarningLight" type="OmniLight3D" parent="."]
+[node name="ExitWarningLight" type="OmniLight3D" parent="." unique_id=1401813366]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.44, 2.2, 1.5)
 light_color = Color(1, 0.82, 0.62, 1)
 light_energy = 0.9
-omni_range = 5.0
 
 [node name="WorldEnvironment" type="WorldEnvironment" parent="." unique_id=1266345845]
 environment = SubResource("Environment_61x6a")
@@ -124,8 +116,8 @@ environment = SubResource("Environment_61x6a")
 navigation_mesh = SubResource("NavigationMesh_0nfyp")
 
 [node name="Floor" type="MeshInstance3D" parent="NavigationRegion3D" unique_id=1827051984]
-mesh = SubResource("PlaneMesh_0nfyp")
 material_override = SubResource("FloorMaterial")
+mesh = SubResource("PlaneMesh_0nfyp")
 
 [node name="StaticBody3D" type="StaticBody3D" parent="NavigationRegion3D/Floor" unique_id=820766268]
 
@@ -134,8 +126,8 @@ shape = SubResource("BoxShape3D_cdus1")
 
 [node name="Wall" type="MeshInstance3D" parent="NavigationRegion3D" unique_id=138068112]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.4465623, 0.6807208, 2.3935034)
-mesh = SubResource("BoxMesh_0nfyp")
 material_override = SubResource("WallMaterial")
+mesh = SubResource("BoxMesh_0nfyp")
 
 [node name="StaticBody3D" type="StaticBody3D" parent="NavigationRegion3D/Wall" unique_id=1332149870]
 
@@ -144,8 +136,8 @@ shape = SubResource("BoxShape3D_4o8ct")
 
 [node name="Wall2" type="MeshInstance3D" parent="NavigationRegion3D" unique_id=1860882668]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.5631962, 0.6807208, -0.7648256)
-mesh = SubResource("BoxMesh_0nfyp")
 material_override = SubResource("WallMaterial2")
+mesh = SubResource("BoxMesh_0nfyp")
 
 [node name="StaticBody3D" type="StaticBody3D" parent="NavigationRegion3D/Wall2" unique_id=1054893298]
 
@@ -194,12 +186,9 @@ shape = SubResource("BoxShape3D_6qinh")
 [node name="Hunter" type="CharacterBody3D" parent="." unique_id=1615778176]
 transform = Transform3D(0.5, 0, 0, 0, 0.5, 0, 0, 0, 0.5, 4.1285796, 0.64688635, -3.8800638)
 script = ExtResource("5_hunter")
-enable_player_detection = true
-enable_safe_zone = true
 enable_attack = true
 player = NodePath("../Player")
 safe_zone = NodePath("../SafeZones/SafeZone")
-waypoints = [NodePath("../PatrolPoints/Waypoint1"), NodePath("../PatrolPoints/Waypoint2"), NodePath("../PatrolPoints/Waypoint3"), NodePath("../PatrolPoints/Waypoint4")]
 auto_start_delay = 0.0
 
 [node name="MeshInstance3D" type="MeshInstance3D" parent="Hunter" unique_id=511764437]
@@ -214,23 +203,23 @@ shape = SubResource("CapsuleShape3D_0nfyp")
 [node name="CollisionShape3D" type="CollisionShape3D" parent="Hunter/Area3D" unique_id=513191069]
 shape = SubResource("SphereShape3D_0nfyp")
 
-[node name="NavigationAgent3D" type="NavigationAgent3D" parent="Hunter"]
+[node name="NavigationAgent3D" type="NavigationAgent3D" parent="Hunter" unique_id=2062507307]
 path_desired_distance = 0.5
 target_desired_distance = 0.5
 
-[node name="PatrolPoints" type="Node3D" parent="."]
+[node name="PatrolPoints" type="Node3D" parent="." unique_id=1189455781]
 
-[node name="Waypoint1" type="Marker3D" parent="PatrolPoints"]
-position = Vector3(-2, 0.5, 0)
+[node name="Waypoint1" type="Marker3D" parent="PatrolPoints" unique_id=32213029]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2, 0.5, 0)
 
-[node name="Waypoint2" type="Marker3D" parent="PatrolPoints"]
-position = Vector3(2.5, 0.5, 0.5)
+[node name="Waypoint2" type="Marker3D" parent="PatrolPoints" unique_id=933676059]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.5, 0.5, 0.5)
 
-[node name="Waypoint3" type="Marker3D" parent="PatrolPoints"]
-position = Vector3(-2, 0.5, 4)
+[node name="Waypoint3" type="Marker3D" parent="PatrolPoints" unique_id=1227785910]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2, 0.5, 4)
 
-[node name="Waypoint4" type="Marker3D" parent="PatrolPoints"]
-position = Vector3(2.5, 0.5, -3)
+[node name="Waypoint4" type="Marker3D" parent="PatrolPoints" unique_id=797183987]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.5, 0.5, -3)
 
 [node name="GhostDialogue" parent="." unique_id=350621711 instance=ExtResource("3_pj46i")]
 

@@ -7,13 +7,12 @@
 [ext_resource type="PackedScene" uid="uid://chk371paiqxd2" path="res://Scenes/ghost_dialogue.tscn" id="5_h1s7m"]
 [ext_resource type="PackedScene" uid="uid://bp7724kyc27wi" path="res://Assets/Level_one/door/scene.gltf" id="6_h1s7m"]
 
-[node name="level_three" type="Node3D" unique_id=837423816 node_paths=PackedStringArray("player", "lily", "dialogue")]
+[node name="level_three" type="Node3D" unique_id=837423816 node_paths=PackedStringArray("player", "lily", "dialogue", "door")]
 script = ExtResource("1_300rn")
 player = NodePath("Player")
 lily = NodePath("Ghost_Lily")
 dialogue = NodePath("GhostDialogue")
-story_min_time = 15.0
-story_max_time = 25.0
+door = NodePath("Sketchfab_Scene")
 
 [node name="Floor_1" parent="." unique_id=2990764 instance=ExtResource("1_gwi7b")]
 
