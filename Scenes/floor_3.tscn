@@ -9,7 +9,7 @@
 [ext_resource type="Texture2D" uid="uid://b0sgpjn2li0rr" path="res://Assets/Level_three/cartoon_rocket/textures/Material_50_normal.png" id="7_bdxpe"]
 [ext_resource type="Texture2D" uid="uid://hlxm5opwe8el" path="res://Assets/Level_three/cartoon_rocket/textures/Material_47_baseColor.png" id="8_0kxrt"]
 [ext_resource type="Texture2D" uid="uid://clcomlw0sglgf" path="res://Assets/Level_three/cartoon_rocket/textures/Material_47_metallicRoughness.png" id="9_nejjq"]
-[ext_resource type="PackedScene" uid="uid://quhfg8f7fwfx" path="res://Scenes/hunter.scn" id="10_htp7s"]
+[ext_resource type="PackedScene" path="res://Scenes/hunter.tscn" id="10_htp7s"]
 [ext_resource type="PackedScene" uid="uid://ctkvujdfecatk" path="res://Scenes/player.tscn" id="11_7s74g"]
 
 [sub_resource type="NavigationMesh" id="NavigationMesh_p7ab5"]

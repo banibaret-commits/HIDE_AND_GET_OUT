@@ -5,7 +5,7 @@
 [ext_resource type="Texture2D" uid="uid://ba16p0h74eu3p" path="res://Assets/Level_one/door/textures/door1_baseColor.png" id="4_gni6d"]
 [ext_resource type="Texture2D" uid="uid://254e8etglqy3" path="res://Assets/Level_one/door/textures/door1_metallicRoughness.png" id="5_3lrk7"]
 [ext_resource type="Texture2D" uid="uid://b3ypu16adb8at" path="res://Assets/Level_one/door/textures/door1_normal.png" id="6_y3aq0"]
-[ext_resource type="PackedScene" uid="uid://quhfg8f7fwfx" path="res://Scenes/hunter.scn" id="7_3lrk7"]
+[ext_resource type="PackedScene" uid="uid://dmdy8355q7da5" path="res://Scenes/hunter.tscn" id="7_3lrk7"]
 [ext_resource type="Script" uid="uid://befvi7sjesdal" path="res://Scripts/level_one.gd" id="8_level_one"]
 [ext_resource type="Script" uid="uid://cwdigpmmumfpu" path="res://Scripts/hunter.gd" id="9_hunter"]
 [ext_resource type="Script" uid="uid://8qpku0k3sa4e" path="res://Scripts/hunter_animator.gd" id="11_hunter_animator"]
@@ -324,17 +324,15 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4, 1, 15)
 [node name="Waypoint4" type="Marker3D" parent="Waypoints" unique_id=2019936657]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -9, 1, 15)
 
-[node name="Hunter" type="CharacterBody3D" parent="." unique_id=310612750 node_paths=PackedStringArray("animator")]
+[node name="Hunter" type="CharacterBody3D" parent="." unique_id=310612750]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -7.8891106, 1.0165706, 8.195202)
 script = ExtResource("9_hunter")
-enable_attack = true
 sight_range = 8.0
 field_of_view = 80.0
 chase_speed = 2.2
 attack_range = 0.9
 walk_speed = 1.4
 auto_start_delay = 8.0
-animator = NodePath("HunterAnimator")
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="Hunter" unique_id=168284859]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.95, 0)
