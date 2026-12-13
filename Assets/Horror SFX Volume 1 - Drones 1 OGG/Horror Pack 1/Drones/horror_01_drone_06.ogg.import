@@ -1,0 +1,19 @@
+[remap]
+
+importer="oggvorbisstr"
+type="AudioStreamOggVorbis"
+uid="uid://dpat47uv6th6r"
+path="res://.godot/imported/horror_01_drone_06.ogg-6be3a618e06146904513d039f0fc1681.oggvorbisstr"
+
+[deps]
+
+source_file="res://Assets/Horror SFX Volume 1 - Drones 1 OGG/Horror Pack 1/Drones/horror_01_drone_06.ogg"
+dest_files=["res://.godot/imported/horror_01_drone_06.ogg-6be3a618e06146904513d039f0fc1681.oggvorbisstr"]
+
+[params]
+
+loop=false
+loop_offset=0
+bpm=0
+beat_count=0
+bar_beats=4
