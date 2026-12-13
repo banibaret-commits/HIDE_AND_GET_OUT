@@ -1,0 +1,1473 @@
+
+extends CharacterBody3D
+
+signal player_caught
+
+enum State {
+	IDLE,
+	WALKING,
+	CHASING,
+	ATTACKING,
+	END
+}
+
+# --------------------------------------------------
+# HUNTER STATE
+# --------------------------------------------------
+
+@export_group("Hunter State")
+@export var current_state: State = State.IDLE
+@export var hunt_started: bool = false
+
+<<<<<<< Updated upstream
+var hunt_stopped: bool = false
+var nav_ready: bool = false
+=======
+var hunt_stopped := false
+
+>>>>>>> Stashed changes
+
+# --------------------------------------------------
+# TEST CONFIGURATION
+# --------------------------------------------------
+
+@export_group("Test Configuration")
+<<<<<<< Updated upstream
+@export var enable_player_detection: bool = true
+@export var enable_safe_zone: bool = true
+@export var enable_attack: bool = true
+@export var debug_navigation: bool = true
+=======
+@export var enable_player_detection := true
+@export var enable_safe_zone := true
+@export var enable_attack := false
+
+>>>>>>> Stashed changes
+
+# --------------------------------------------------
+# DETECTION
+# --------------------------------------------------
+
+@export_group("Detection")
+@export var player: Node3D
+@export var sight_range := 12.0
+@export var field_of_view := 140.0
+@export var eye_height := 1.2
+@export var player_eye_height := 0.45
+
+# --------------------------------------------------
+# SAFE ZONE
+# --------------------------------------------------
+
+@export_group("Safe Zone")
+@export var safe_zone: Area3D
+
+var player_inside_safe_zone := false
+
+# --------------------------------------------------
+# CHASING
+# --------------------------------------------------
+
+@export_group("Chasing")
+<<<<<<< Updated upstream
+@export var chase_speed: float = 5.0
+@export var chase_update_interval: float = 0.3
+@export var chase_target_threshold: float = 0.5
+=======
+@export var chase_speed := 3.0
+@export var chase_update_interval := 0.5
+@export var chase_target_threshold := 0.8
+>>>>>>> Stashed changes
+
+var chase_update_timer := 0.0
+var last_chase_target_position := Vector3.ZERO
+
+# --------------------------------------------------
+# ATTACK
+# --------------------------------------------------
+
+@export_group("Attack")
+@export var attack_range := 1.5
+@export var attack_duration := 2.5
+
+var attack_timer := 0.0
+var attack_uses_animation_signal := false
+
+# --------------------------------------------------
+# PATROL
+# --------------------------------------------------
+
+@export_group("Patrol")
+@export var waypoints: Array[Marker3D] = []
+<<<<<<< Updated upstream
+@export var walk_speed: float = 2.0
+@export var wait_time: float = 0.2
+=======
+@export var walk_speed := 3.0
+@export var wait_time := 0.2
+>>>>>>> Stashed changes
+
+var current_waypoint_index := -1
+var wait_timer := 0.0
+var is_waiting := false
+var target_position := Vector3.ZERO
+
+# --------------------------------------------------
+# RANDOM IDLE
+# --------------------------------------------------
+
+@export_group("Random Idle")
+@export var random_idle_min_interval: float = 10.0
+@export var random_idle_max_interval: float = 24.0
+@export var random_idle_duration: float = 3.0
+
+var random_idle_timer: float = 0.0
+var random_idle_remaining: float = 0.0
+
+# --------------------------------------------------
+# HUNT START
+# --------------------------------------------------
+
+@export_group("Hunt Start")
+@export var auto_start_delay := 1.5
+
+var start_timer := 0.0
+
+# --------------------------------------------------
+# MOVEMENT
+# --------------------------------------------------
+
+@export_group("Movement")
+@export var turn_speed := 8.0
+@export var accel_speed := 10.0
+@export var face_positive_z := true
+
+var gravity: float = ProjectSettings.get_setting(
+	"physics/3d/default_gravity"
+)
+
+# --------------------------------------------------
+# ANIMATION
+# --------------------------------------------------
+
+@export_group("Animation")
+@export var animation_player: AnimationPlayer
+
+@export var idle_animation: StringName = &"Idle"
+@export var walking_animation: StringName = &"Walking"
+@export var running_animation: StringName = &"Running"
+@export var attack_animation: StringName = &"Attack"
+
+var current_animation: StringName = &""
+
+# --------------------------------------------------
+# GAME OVER HUD
+# --------------------------------------------------
+
+var game_over_label: Label
+
+# --------------------------------------------------
+# NAVIGATION
+# --------------------------------------------------
+
+var nav_agent: NavigationAgent3D
+var _hunter_ready := false
+var _navigation_ready := false
+var diagnostic_timer := 0.0
+
+
+# ==================================================
+# READY
+# ==================================================
+
+func _ready() -> void:
+	add_to_group("hunters")
+
+<<<<<<< Updated upstream
+	_fit_hunter_model()
+	_add_visibility_light()
+=======
+	print("Hunter AI attached to: ", get_path())
+	print("Hunter body type: ", get_class())
+
+	# Find and safely attach the existing NavigationAgent3D.
+	await _setup_navigation_agent()
+
+	if animator == null:
+		animator = find_child(
+			"HunterAnimator",
+			true,
+			false
+		) as HunterAnimator
+
+	_fit_nested_visual_model()
+>>>>>>> Stashed changes
+
+	current_state = State.IDLE
+	start_timer = auto_start_delay
+	hunt_stopped = false
+
+<<<<<<< Updated upstream
+	# Find AnimationPlayer automatically if not assigned.
+	if animation_player == null:
+		animation_player = find_child(
+			"AnimationPlayer",
+			true,
+			false
+		) as AnimationPlayer
+
+	if animation_player == null and get_parent() != null:
+		animation_player = get_parent().find_child(
+			"AnimationPlayer",
+			true,
+			false
+		) as AnimationPlayer
+
+	if animation_player == null:
+		push_error("Hunter AnimationPlayer was not found!")
+	else:
+		# Prevent root motion from locking the character in place.
+		animation_player.root_motion_track = NodePath()
+		_validate_animations()
+		if not animation_player.animation_finished.is_connected(_on_animation_finished):
+			animation_player.animation_finished.connect(_on_animation_finished)
+
+	# Find or create navigation agent.
+	nav_agent = get_node_or_null(
+		"NavigationAgent3D"
+	) as NavigationAgent3D
+
+	if nav_agent == null:
+		nav_agent = NavigationAgent3D.new()
+		nav_agent.name = "NavigationAgent3D"
+		add_child(nav_agent)
+
+	nav_agent.path_desired_distance = 0.35
+	nav_agent.target_desired_distance = 0.5
+	nav_agent.path_max_distance = 1.5
+	nav_agent.radius = 0.35
+	nav_agent.debug_enabled = debug_navigation
+
+	_schedule_random_idle()
+
+	if enable_attack:
+		create_game_over_hud()
+
+=======
+	if enable_attack:
+		create_game_over_hud()
+
+	if animator:
+		animator.play_idle()
+
+		if animator.anim_player:
+			if not animator.anim_player.animation_finished.is_connected(
+				_on_animation_finished
+			):
+				animator.anim_player.animation_finished.connect(
+					_on_animation_finished
+				)
+
+>>>>>>> Stashed changes
+	if safe_zone != null and enable_safe_zone:
+		safe_zone.monitoring = true
+		if player is PhysicsBody3D:
+			safe_zone.collision_mask |= player.collision_layer
+
+	# Wait for the NavigationServer3D map to finish baking/syncing before moving.
+	await get_tree().physics_frame
+	await get_tree().physics_frame
+
+	await _wait_for_navigation_sync()
+
+	_hunter_ready = true
+
+	print("Hunter ready: ", get_path())
+	print("Hunter agent: ", nav_agent)
+	print("Hunter waypoints: ", waypoints.size())
+	print("Hunter navigation ready: ", _navigation_ready)
+	print("Hunter hunt_started: ", hunt_started)
+
+	if hunt_started and not waypoints.is_empty():
+		_begin_patrol()
+
+
+# --------------------------------------------------
+# NAVIGATION AGENT SETUP
+# --------------------------------------------------
+
+func _setup_navigation_agent() -> void:
+	# First look for an agent already under this CharacterBody3D.
+	nav_agent = get_node_or_null(
+		"NavigationAgent3D"
+	) as NavigationAgent3D
+
+	# Your current scene has the agent under Hunter2,
+	# while this script is attached to Hunter2/AuxScene.
+	if nav_agent == null and get_parent() != null:
+		nav_agent = get_parent().get_node_or_null(
+			"NavigationAgent3D"
+		) as NavigationAgent3D
+
+	# Only create an agent if no existing one was found.
+	if nav_agent == null:
+		nav_agent = NavigationAgent3D.new()
+		nav_agent.name = "NavigationAgent3D"
+		add_child(nav_agent)
+
+		print("Created a new Hunter NavigationAgent3D.")
+
+	# If the agent is a sibling, reparent it safely.
+	elif nav_agent.get_parent() != self:
+		print(
+			"Moving existing NavigationAgent3D from ",
+			nav_agent.get_parent().get_path(),
+			" to ",
+			get_path()
+		)
+
+		nav_agent.call_deferred(
+			"reparent",
+			self,
+			true
+		)
+
+		# Wait until Godot completes the deferred reparent.
+		await get_tree().process_frame
+
+		if nav_agent.get_parent() != self:
+			push_error(
+				"Could not attach NavigationAgent3D to Hunter body."
+			)
+			return
+
+	nav_agent.path_desired_distance = 0.25
+	nav_agent.target_desired_distance = 0.35
+	nav_agent.path_max_distance = 1.5
+	nav_agent.radius = 0.35
+
+	print("NavigationAgent3D parent: ", nav_agent.get_parent().get_path())
+
+
+func _wait_for_navigation_sync() -> void:
+	if nav_agent == null:
+		push_error("Hunter has no NavigationAgent3D.")
+		return
+
+	var frames := 0
+
+	while frames < 120:
+		var map_rid := nav_agent.get_navigation_map()
+
+		if (
+			map_rid.is_valid()
+			and NavigationServer3D.map_get_iteration_id(map_rid) > 0
+		):
+			_navigation_ready = true
+			print("Hunter navigation map synchronized.")
+			return
+
+		await get_tree().physics_frame
+<<<<<<< Updated upstream
+=======
+		frames += 1
+
+	push_warning("Hunter navigation map failed to synchronize.")
+>>>>>>> Stashed changes
+
+	if not map_rid.is_valid():
+		push_error("Hunter has no navigation map; verify a NavigationRegion3D exists in the scene.")
+		return
+
+	nav_ready = true
+
+	# If hunt_started was already toggled on in the Inspector, begin patrolling now.
+	if hunt_started and not hunt_stopped:
+		start_hunt()
+
+
+# ==================================================
+# ANIMATION VALIDATION
+# ==================================================
+
+func _validate_animations() -> void:
+
+	if animation_player == null:
+		return
+
+	var required_animations: Array[StringName] = [
+		idle_animation,
+		walking_animation,
+		running_animation,
+		attack_animation
+	]
+
+	for animation_name in required_animations:
+		if not animation_player.has_animation(animation_name):
+			push_error(
+				"Hunter is missing animation: " + String(animation_name)
+			)
+
+
+func play_hunter_animation(animation_name: StringName) -> void:
+
+	if animation_player == null:
+		return
+
+	if not animation_player.has_animation(animation_name):
+		return
+
+	if current_animation == animation_name and animation_player.is_playing():
+		return
+
+	current_animation = animation_name
+	animation_player.play(animation_name)
+
+
+# ==================================================
+# MODEL
+# ==================================================
+
+<<<<<<< Updated upstream
+func _fit_hunter_model() -> void:
+
+	var model := get_node_or_null("HunterModel") as Node3D
+
+	if model == null:
+		return
+
+	var model_bounds := AABB()
+	var has_bounds := false
+
+	for node in model.find_children("*", "VisualInstance3D", true, false):
+
+		var visual := node as VisualInstance3D
+
+		var visual_to_model := model.global_transform.affine_inverse() * visual.global_transform
+		var visual_bounds := visual.get_aabb() * visual_to_model
+
+		if visual_bounds.size.y <= 0.001:
+			continue
+
+		model_bounds = visual_bounds if not has_bounds else model_bounds.merge(visual_bounds)
+		has_bounds = true
+
+	if not has_bounds:
+		push_error("HunterModel has no visible mesh bounds to fit.")
+		return
+
+	var normalized_scale := 1.85 / model_bounds.size.y
+
+	model.scale = Vector3.ONE * normalized_scale
+	model.position.y = -model_bounds.position.y * normalized_scale
+
+
+func _add_visibility_light() -> void:
+
+	var hunter_light := OmniLight3D.new()
+
+	hunter_light.name = "HunterVisibilityLight"
+	hunter_light.position.y = 1.25
+	hunter_light.light_color = Color(1.0, 0.78, 0.62)
+	hunter_light.light_energy = 1.5
+	hunter_light.omni_range = 9.0
+	hunter_light.shadow_enabled = false
+
+	add_child(hunter_light)
+=======
+# --------------------------------------------------
+# VISUAL MODEL
+# --------------------------------------------------
+
+func _fit_nested_visual_model() -> void:
+	# AuxScene is the CharacterBody3D.
+	# Never scale the CharacterBody3D to fit the visual.
+
+	var visual_root := get_node_or_null("Node") as Node3D
+
+	if visual_root == null:
+		print(
+			"Hunter visual fitting skipped. "
+			+ "No child named Node was found. "
+			+ "Imported model scale is preserved."
+		)
+		return
+
+	visual_root.visible = true
+
+	for node in visual_root.find_children(
+		"*",
+		"VisualInstance3D",
+		true,
+		false
+	):
+		var visual := node as VisualInstance3D
+
+		if visual:
+			visual.visible = true
+>>>>>>> Stashed changes
+
+
+# ==================================================
+# GAME OVER HUD
+# ==================================================
+
+func create_game_over_hud() -> void:
+	var canvas := CanvasLayer.new()
+	canvas.name = "GameHUD"
+	add_child(canvas)
+
+	game_over_label = Label.new()
+	game_over_label.name = "GameOverLabel"
+	game_over_label.text = "GAME OVER\nYou were killed."
+
+	game_over_label.set_anchors_preset(Control.PRESET_CENTER)
+<<<<<<< Updated upstream
+
+=======
+>>>>>>> Stashed changes
+	game_over_label.position = Vector2(-250, -80)
+	game_over_label.size = Vector2(500, 160)
+
+	game_over_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	game_over_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+
+	game_over_label.add_theme_font_size_override("font_size", 40)
+<<<<<<< Updated upstream
+	game_over_label.add_theme_color_override("font_color", Color.RED)
+=======
+	game_over_label.add_theme_color_override(
+		"font_color",
+		Color.RED
+	)
+>>>>>>> Stashed changes
+
+	game_over_label.visible = false
+	canvas.add_child(game_over_label)
+
+
+func show_game_over() -> void:
+	if game_over_label == null:
+		create_game_over_hud()
+
+	game_over_label.visible = true
+
+
+<<<<<<< Updated upstream
+# ==================================================
+# CONFIGURATION
+# ==================================================
+=======
+# --------------------------------------------------
+# CONFIGURATION
+# --------------------------------------------------
+>>>>>>> Stashed changes
+
+func configure_for_game(
+	target_player: Node3D,
+	protected_zone: Area3D,
+	patrol_points: Array[Marker3D]
+) -> void:
+	player = target_player
+	safe_zone = protected_zone
+
+	enable_player_detection = player != null
+	enable_safe_zone = safe_zone != null
+	enable_attack = true
+
+	var valid_points: Array[Marker3D] = []
+
+	for point in patrol_points:
+		if is_instance_valid(point):
+			valid_points.append(point)
+
+	if not valid_points.is_empty():
+		waypoints = valid_points
+
+	if player == null:
+		push_warning("Hunter configured without player.")
+
+	if safe_zone == null:
+		push_warning("Hunter configured without safe zone.")
+
+	if waypoints.is_empty():
+		push_warning("Hunter configured without waypoints.")
+
+	if safe_zone != null and enable_safe_zone:
+		safe_zone.monitoring = true
+
+		if player is PhysicsBody3D:
+			safe_zone.collision_mask |= player.collision_layer
+
+	if _hunter_ready and hunt_started and not waypoints.is_empty():
+		_begin_patrol()
+
+
+# --------------------------------------------------
+# START PATROL
+# --------------------------------------------------
+
+func _begin_patrol() -> void:
+	if waypoints.is_empty():
+		current_state = State.IDLE
+		return
+
+	is_waiting = false
+	wait_timer = 0.0
+	current_waypoint_index = -1
+
+	current_state = State.WALKING
+
+	print("Hunter patrol initialized.")
+	set_next_waypoint()
+
+
+# ==================================================
+# PHYSICS PROCESS
+# ==================================================
+
+func _physics_process(delta: float) -> void:
+	if not is_on_floor():
+		velocity.y -= gravity * delta
+	elif velocity.y < 0.0:
+		velocity.y = 0.0
+
+	if not nav_ready:
+		move_and_slide()
+		return
+
+	if not hunt_started and not hunt_stopped:
+		start_timer -= delta
+		if start_timer <= 0.0:
+			start_hunt()
+
+<<<<<<< Updated upstream
+=======
+	diagnostic_timer += delta
+
+	if diagnostic_timer >= 5.0:
+		diagnostic_timer = 0.0
+
+		print(
+			"Hunter status | state=",
+			State.keys()[current_state],
+			" | started=",
+			hunt_started,
+			" | position=",
+			global_position,
+			" | velocity=",
+			velocity,
+			" | target=",
+			target_position
+		)
+
+>>>>>>> Stashed changes
+	match current_state:
+		State.IDLE:
+			handle_idle_state(delta)
+		State.WALKING:
+			handle_walking_state(delta)
+		State.CHASING:
+			handle_chasing_state(delta)
+		State.ATTACKING:
+			handle_attacking_state(delta)
+		State.END:
+			velocity = Vector3.ZERO
+			move_and_slide()
+
+
+# --------------------------------------------------
+# IDLE
+# --------------------------------------------------
+
+func handle_idle_state(delta: float) -> void:
+<<<<<<< Updated upstream
+	velocity.x = move_toward(velocity.x, 0.0, accel_speed * delta)
+	velocity.z = move_toward(velocity.z, 0.0, accel_speed * delta)
+	play_hunter_animation(idle_animation)
+	if hunt_started and not waypoints.is_empty():
+		current_state = State.WALKING
+		current_waypoint_index = -1
+		set_next_waypoint()
+
+
+# ==================================================
+# WALKING / PATROLLING
+# ==================================================
+
+func handle_walking_state(delta: float) -> void:
+	if not hunt_started or waypoints.is_empty():
+=======
+	velocity.x = move_toward(
+		velocity.x,
+		0.0,
+		accel_speed * delta
+	)
+
+	velocity.z = move_toward(
+		velocity.z,
+		0.0,
+		accel_speed * delta
+	)
+
+	if animator:
+		animator.play_idle()
+
+	if hunt_started and not waypoints.is_empty():
+		_begin_patrol()
+
+
+# --------------------------------------------------
+# MOVEMENT HELPER
+# --------------------------------------------------
+
+func move_toward_position(
+	destination: Vector3,
+	speed: float,
+	delta: float
+) -> bool:
+	var direction := destination - global_position
+	direction.y = 0.0
+
+	if direction.length() < 0.08:
+		velocity.x = move_toward(
+			velocity.x,
+			0.0,
+			accel_speed * delta
+		)
+
+		velocity.z = move_toward(
+			velocity.z,
+			0.0,
+			accel_speed * delta
+		)
+
+		return false
+
+	direction = direction.normalized()
+
+	var desired_velocity := direction * speed
+
+	velocity.x = move_toward(
+		velocity.x,
+		desired_velocity.x,
+		accel_speed * delta
+	)
+
+	velocity.z = move_toward(
+		velocity.z,
+		desired_velocity.z,
+		accel_speed * delta
+	)
+
+	rotate_towards(direction, delta)
+
+	return true
+
+
+# --------------------------------------------------
+# NAVIGATION DESTINATION
+# --------------------------------------------------
+
+func get_navigation_destination(
+	fallback_position: Vector3
+) -> Vector3:
+	if nav_agent == null:
+		return fallback_position
+
+	var map_rid := nav_agent.get_navigation_map()
+
+	if (
+		not map_rid.is_valid()
+		or NavigationServer3D.map_get_iteration_id(map_rid) == 0
+	):
+		return fallback_position
+
+	if nav_agent.is_navigation_finished():
+		return fallback_position
+
+	var next_position := nav_agent.get_next_path_position()
+
+	var horizontal_distance := Vector2(
+		next_position.x - global_position.x,
+		next_position.z - global_position.z
+	).length()
+
+	# The next path point can sometimes be at the agent's
+	# current location. Use the actual destination instead.
+	if horizontal_distance < 0.15:
+		return fallback_position
+
+	return next_position
+
+
+# --------------------------------------------------
+# WALKING
+# --------------------------------------------------
+
+func handle_walking_state(delta: float) -> void:
+	if not hunt_started:
+		current_state = State.IDLE
+		return
+
+	if waypoints.is_empty():
+>>>>>>> Stashed changes
+		current_state = State.IDLE
+		return
+
+	# Detect player before continuing patrol.
+	if enable_player_detection and can_see_player():
+		current_state = State.CHASING
+		is_waiting = false
+<<<<<<< Updated upstream
+		velocity.x = 0.0
+		velocity.z = 0.0
+=======
+
+>>>>>>> Stashed changes
+		chase_update_timer = 0.0
+		last_chase_target_position = player.global_position
+		_set_navigation_target(player.global_position)
+		return
+
+	# Random idle countdown.
+	if random_idle_remaining > 0.0:
+		random_idle_remaining = maxf(random_idle_remaining - delta, 0.0)
+		velocity.x = move_toward(velocity.x, 0.0, accel_speed * delta)
+		velocity.z = move_toward(velocity.z, 0.0, accel_speed * delta)
+		play_hunter_animation(idle_animation)
+		if random_idle_remaining <= 0.0:
+			_schedule_random_idle()
+		return
+
+	# Start random idle.
+	random_idle_timer -= delta
+	if random_idle_timer <= 0.0:
+		random_idle_remaining = random_idle_duration
+		velocity.x = 0.0
+		velocity.z = 0.0
+		play_hunter_animation(idle_animation)
+		return
+
+	# Normal waypoint waiting.
+	if is_waiting:
+<<<<<<< Updated upstream
+		velocity.x = move_toward(velocity.x, 0.0, accel_speed * delta)
+		velocity.z = move_toward(velocity.z, 0.0, accel_speed * delta)
+		play_hunter_animation(idle_animation)
+=======
+		velocity.x = move_toward(
+			velocity.x,
+			0.0,
+			accel_speed * delta
+		)
+
+		velocity.z = move_toward(
+			velocity.z,
+			0.0,
+			accel_speed * delta
+		)
+
+		if animator:
+			animator.play_idle()
+
+>>>>>>> Stashed changes
+		wait_timer -= delta
+		if wait_timer <= 0.0:
+			is_waiting = false
+			set_next_waypoint()
+		return
+
+<<<<<<< Updated upstream
+	# Check if we reached the waypoint or if navigation finished early.
+	var horizontal_distance := Vector2(
+		global_position.x - target_position.x,
+		global_position.z - target_position.z
+	).length()
+	if horizontal_distance < 0.7 or nav_agent.is_navigation_finished():
+		velocity.x = move_toward(velocity.x, 0.0, accel_speed * delta)
+		velocity.z = move_toward(velocity.z, 0.0, accel_speed * delta)
+		is_waiting = true
+		wait_timer = wait_time
+		play_hunter_animation(idle_animation)
+		return
+
+	var next_position: Vector3 = nav_agent.get_next_path_position()
+	var direction := next_position - global_position
+	direction.y = 0.0
+	if direction.length() < 0.05:
+		return
+
+	direction = direction.normalized()
+	var target_velocity := direction * walk_speed
+	velocity.x = move_toward(velocity.x, target_velocity.x, accel_speed * delta)
+	velocity.z = move_toward(velocity.z, target_velocity.z, accel_speed * delta)
+	rotate_towards(direction, delta)
+	play_hunter_animation(walking_animation)
+
+
+# ==================================================
+# CHASING / RUNNING
+# ==================================================
+
+func handle_chasing_state(delta: float) -> void:
+	if player == null:
+		current_state = State.WALKING
+=======
+	var distance := Vector2(
+		global_position.x - target_position.x,
+		global_position.z - target_position.z
+	).length()
+
+	if distance <= 0.7:
+		is_waiting = true
+		wait_timer = wait_time
+
+		velocity.x = 0.0
+		velocity.z = 0.0
+
+		if animator:
+			animator.play_idle()
+
+		return
+
+	var destination := get_navigation_destination(
+		target_position
+	)
+
+	var moving := move_toward_position(
+		destination,
+		walk_speed,
+		delta
+	)
+
+	if moving and animator:
+		animator.play_walk()
+
+
+# --------------------------------------------------
+# CHASING
+# --------------------------------------------------
+
+func handle_chasing_state(delta: float) -> void:
+	if player == null or not is_instance_valid(player):
+		return_to_patrol()
+>>>>>>> Stashed changes
+		return
+
+	if enable_safe_zone and is_player_in_safe_zone():
+		return_to_patrol()
+		return
+
+	var distance_to_player := Vector2(
+		global_position.x - player.global_position.x,
+		global_position.z - player.global_position.z
+	).length()
+	if enable_attack and distance_to_player <= attack_range:
+		start_attack()
+		return
+
+	chase_update_timer -= delta
+	if chase_update_timer <= 0.0:
+<<<<<<< Updated upstream
+		var player_moved_distance := last_chase_target_position.distance_to(
+			player.global_position
+		)
+		if player_moved_distance >= chase_target_threshold:
+=======
+		var moved_distance := last_chase_target_position.distance_to(
+			player.global_position
+		)
+
+		if (
+			moved_distance >= chase_target_threshold
+			or last_chase_target_position == Vector3.ZERO
+		):
+>>>>>>> Stashed changes
+			_set_navigation_target(player.global_position)
+			last_chase_target_position = player.global_position
+		chase_update_timer = chase_update_interval
+
+<<<<<<< Updated upstream
+	if nav_agent.is_navigation_finished():
+		velocity.x = 0.0
+		velocity.z = 0.0
+		play_hunter_animation(idle_animation)
+		return
+
+	var next_position: Vector3 = nav_agent.get_next_path_position()
+	var direction := next_position - global_position
+	direction.y = 0.0
+	if direction.length() < 0.05:
+		velocity.x = 0.0
+		velocity.z = 0.0
+		play_hunter_animation(idle_animation)
+		return
+
+	direction = direction.normalized()
+	velocity.x = direction.x * chase_speed
+	velocity.z = direction.z * chase_speed
+	rotate_towards(direction, delta)
+	play_hunter_animation(running_animation)
+=======
+	var destination := get_navigation_destination(
+		player.global_position
+	)
+
+	move_toward_position(
+		destination,
+		chase_speed,
+		delta
+	)
+
+	if animator:
+		animator.play_chase()
+>>>>>>> Stashed changes
+
+
+# --------------------------------------------------
+# RETURN TO PATROL
+# --------------------------------------------------
+
+func return_to_patrol() -> void:
+	current_state = State.WALKING
+	is_waiting = false
+	wait_timer = 0.0
+	chase_update_timer = 0.0
+	last_chase_target_position = Vector3.ZERO
+	_schedule_random_idle()
+	velocity.x = 0.0
+	velocity.z = 0.0
+	play_hunter_animation(idle_animation)
+	set_next_waypoint()
+
+
+# --------------------------------------------------
+# ATTACKING
+# --------------------------------------------------
+
+func start_attack() -> void:
+	if current_state == State.ATTACKING:
+		return
+
+	current_state = State.ATTACKING
+	velocity.x = 0.0
+	velocity.z = 0.0
+	attack_timer = attack_duration
+	attack_uses_animation_signal = false
+<<<<<<< Updated upstream
+	if animation_player != null and animation_player.has_animation(attack_animation):
+		attack_uses_animation_signal = true
+	current_animation = attack_animation
+	animation_player.play(attack_animation)
+=======
+
+	if animator and animator.anim_player:
+		if animator.anim_player.has_animation(
+			"StealthAssassination"
+		):
+			attack_uses_animation_signal = true
+			animator.play_attack()
+>>>>>>> Stashed changes
+
+
+func handle_attacking_state(delta: float) -> void:
+	if enable_safe_zone and is_player_in_safe_zone():
+		return_to_patrol()
+		return
+
+	velocity.x = 0.0
+	velocity.z = 0.0
+	if not attack_uses_animation_signal:
+		attack_timer -= delta
+		if attack_timer <= 0.0:
+			finish_attack()
+
+
+func _on_animation_finished(anim_name: StringName) -> void:
+	if current_state != State.ATTACKING:
+		return
+
+	if anim_name == attack_animation:
+		finish_attack()
+
+
+func finish_attack() -> void:
+	if current_state != State.ATTACKING:
+		return
+
+	if enable_safe_zone and is_player_in_safe_zone():
+		return_to_patrol()
+		return
+
+	current_state = State.END
+	velocity = Vector3.ZERO
+<<<<<<< Updated upstream
+	if player != null:
+		for node in player.find_children("*", "VisualInstance3D", true, false):
+=======
+
+	if player != null:
+		for node in player.find_children(
+			"*",
+			"VisualInstance3D",
+			true,
+			false
+		):
+>>>>>>> Stashed changes
+			var visual := node as VisualInstance3D
+
+			if visual:
+				visual.visible = false
+
+		disable_player_collisions(player)
+		player.set_process(false)
+		player.set_physics_process(false)
+<<<<<<< Updated upstream
+=======
+
+>>>>>>> Stashed changes
+	show_game_over()
+	player_caught.emit()
+
+
+func disable_player_collisions(node: Node) -> void:
+	for child in node.get_children():
+		if child is CollisionShape3D:
+			child.disabled = true
+		elif child is CollisionPolygon3D:
+			child.disabled = true
+		disable_player_collisions(child)
+
+
+# --------------------------------------------------
+# PLAYER DETECTION
+# --------------------------------------------------
+
+func can_see_player() -> bool:
+<<<<<<< Updated upstream
+	if player == null:
+=======
+	if player == null or not is_instance_valid(player):
+>>>>>>> Stashed changes
+		return false
+	if enable_safe_zone and is_player_in_safe_zone():
+		return false
+
+<<<<<<< Updated upstream
+	var distance := global_position.distance_to(player.global_position)
+	if distance > sight_range:
+		return false
+
+	var direction_to_player := player.global_position - global_position
+	direction_to_player.y = 0.0
+	if direction_to_player.length() < 0.001:
+		return true
+
+	direction_to_player = direction_to_player.normalized()
+=======
+	if global_position.distance_to(player.global_position) > sight_range:
+		return false
+
+	var direction := player.global_position - global_position
+	direction.y = 0.0
+
+	if direction.length() < 0.001:
+		return true
+
+	direction = direction.normalized()
+
+>>>>>>> Stashed changes
+	var forward := global_transform.basis.z
+	if not face_positive_z:
+		forward = -forward
+	forward.y = 0.0
+	forward = forward.normalized()
+
+	var dot_product := clampf(
+<<<<<<< Updated upstream
+		forward.dot(direction_to_player),
+=======
+		forward.dot(direction),
+>>>>>>> Stashed changes
+		-1.0,
+		1.0
+	)
+	var angle := rad_to_deg(acos(dot_product))
+	if angle > field_of_view / 2.0:
+		return false
+
+	var eye_position := global_position + Vector3.UP * eye_height
+	var player_position := player.global_position + Vector3.UP * player_eye_height
+	var query := PhysicsRayQueryParameters3D.create(
+		eye_position,
+		player_position
+	)
+	query.exclude = [get_rid()]
+	query.collision_mask = 0xFFFFFFFF
+	var result := get_world_3d().direct_space_state.intersect_ray(query)
+	if result.is_empty():
+		return false
+
+<<<<<<< Updated upstream
+	var hit_object: Object = result["collider"]
+	var hit_node := hit_object as Node
+=======
+	var hit_node := result["collider"] as Node
+
+>>>>>>> Stashed changes
+	if hit_node == player:
+		return true
+	if hit_node != null and player.is_ancestor_of(hit_node):
+		return true
+
+	return false
+
+
+# --------------------------------------------------
+# SAFE ZONE DETECTION
+# --------------------------------------------------
+
+func is_player_in_safe_zone() -> bool:
+	if safe_zone == null or player == null:
+		return false
+<<<<<<< Updated upstream
+	if not player is PhysicsBody3D:
+		return false
+
+	var body_shape := player.get_node_or_null(
+		"CollisionShape3D"
+	) as CollisionShape3D
+	var zone_shape := safe_zone.get_node_or_null(
+		"CollisionShape3D"
+	) as CollisionShape3D
+	if body_shape == null or zone_shape == null or not zone_shape.shape is BoxShape3D:
+		return safe_zone.overlaps_body(player)
+
+	var body_extents := Vector3.ZERO
+	var body_basis := body_shape.global_transform.basis
+	var shape := body_shape.shape
+	if shape is CapsuleShape3D:
+		var capsule_shape := shape as CapsuleShape3D
+		var radius_scale := maxf(
+			body_basis.x.length(),
+			body_basis.z.length()
+		)
+		body_extents.x = capsule_shape.radius * radius_scale
+		body_extents.z = capsule_shape.radius * radius_scale
+		body_extents.y = maxf(
+			capsule_shape.height * body_basis.y.length() * 0.5,
+			body_extents.x
+		)
+	elif shape is BoxShape3D:
+		var box_shape := shape as BoxShape3D
+		body_extents = box_shape.size * 0.5
+	else:
+		return safe_zone.overlaps_body(player)
+
+	var local_center := zone_shape.to_local(
+		body_shape.global_position
+	)
+	var zone_box := zone_shape.shape as BoxShape3D
+	var zone_extents := zone_box.size * 0.5
+	return (
+		absf(local_center.x) <= zone_extents.x + body_extents.x
+		and absf(local_center.y) <= zone_extents.y + body_extents.y
+		and absf(local_center.z) <= zone_extents.z + body_extents.z
+	)
+=======
+
+	if not is_instance_valid(safe_zone):
+		return false
+
+	if not is_instance_valid(player):
+		return false
+
+	if not player is PhysicsBody3D:
+		return false
+
+	return safe_zone.overlaps_body(player)
+>>>>>>> Stashed changes
+
+
+# --------------------------------------------------
+# ROTATION
+<<<<<<< Updated upstream
+# ==================================================
+
+func rotate_towards(direction: Vector3, delta: float) -> void:
+=======
+# --------------------------------------------------
+
+func rotate_towards(
+	direction: Vector3,
+	delta: float
+) -> void:
+>>>>>>> Stashed changes
+	var desired_yaw: float
+	if face_positive_z:
+		desired_yaw = atan2(direction.x, direction.z)
+	else:
+		desired_yaw = atan2(-direction.x, -direction.z)
+	global_rotation.y = lerp_angle(
+		global_rotation.y,
+		desired_yaw,
+		turn_speed * delta
+	)
+
+
+# --------------------------------------------------
+# WAYPOINTS
+# --------------------------------------------------
+
+func set_next_waypoint() -> void:
+<<<<<<< Updated upstream
+=======
+	var valid_points: Array[Marker3D] = []
+
+	for point in waypoints:
+		if is_instance_valid(point):
+			valid_points.append(point)
+
+	waypoints = valid_points
+
+>>>>>>> Stashed changes
+	if waypoints.is_empty():
+		push_warning("Hunter has no valid patrol waypoints.")
+		current_state = State.IDLE
+		return
+
+<<<<<<< Updated upstream
+	var next_index := randi_range(0, waypoints.size() - 1)
+	if waypoints.size() > 1 and next_index == current_waypoint_index:
+		next_index = (
+			next_index + randi_range(1, waypoints.size() - 1)
+		) % waypoints.size()
+
+	current_waypoint_index = next_index
+	var next_waypoint: Marker3D = waypoints[current_waypoint_index]
+	if next_waypoint == null:
+		push_error("Waypoint %d is NULL!" % current_waypoint_index)
+		return
+
+	target_position = next_waypoint.global_position
+=======
+	var next_index := randi_range(
+		0,
+		waypoints.size() - 1
+	)
+
+	if (
+		waypoints.size() > 1
+		and next_index == current_waypoint_index
+	):
+		next_index = (
+			next_index + 1
+		) % waypoints.size()
+
+	current_waypoint_index = next_index
+
+	target_position = waypoints[
+		current_waypoint_index
+	].global_position
+
+	print("Hunter selected waypoint: ", target_position)
+
+>>>>>>> Stashed changes
+	_set_navigation_target(target_position)
+
+
+func _schedule_random_idle() -> void:
+	var minimum_interval := maxf(random_idle_min_interval, 0.0)
+	var maximum_interval := maxf(random_idle_max_interval, minimum_interval)
+	random_idle_timer = randf_range(minimum_interval, maximum_interval)
+	random_idle_remaining = 0.0
+
+
+func _set_navigation_target(world_target: Vector3) -> void:
+	if nav_agent == null:
+		push_error("Hunter NavigationAgent3D is missing.")
+		return
+
+<<<<<<< Updated upstream
+	nav_agent.target_position = NavigationServer3D.map_get_closest_point(
+=======
+	var map_rid := nav_agent.get_navigation_map()
+
+	if not map_rid.is_valid():
+		push_error("Hunter navigation map is invalid.")
+		return
+
+	if NavigationServer3D.map_get_iteration_id(map_rid) == 0:
+		push_warning("Hunter navigation map is not synchronized.")
+		return
+
+	var closest_point := NavigationServer3D.map_get_closest_point(
+>>>>>>> Stashed changes
+		map_rid,
+		world_target
+	)
+
+	nav_agent.target_position = closest_point
+
+	var path := NavigationServer3D.map_get_path(
+		map_rid,
+		global_position,
+		closest_point,
+		true
+	)
+
+	print("Hunter navigation path points: ", path.size())
+
+	if path.is_empty():
+		push_warning(
+			"Hunter has no navigation path. "
+			+ "Direct movement fallback will be used."
+		)
+
+
+# --------------------------------------------------
+# STOP HUNT
+# --------------------------------------------------
+
+func stop_hunt() -> void:
+	hunt_started = false
+	hunt_stopped = true
+
+	current_state = State.IDLE
+	is_waiting = false
+	start_timer = 0.0
+	random_idle_remaining = 0.0
+	velocity.x = 0.0
+	velocity.z = 0.0
+	play_hunter_animation(idle_animation)
+
+
+# --------------------------------------------------
+# START HUNT
+# --------------------------------------------------
+
+func start_hunt() -> void:
+	hunt_stopped = false
+	hunt_started = true
+	start_timer = 0.0
+<<<<<<< Updated upstream
+	_schedule_random_idle()
+	if current_state == State.IDLE and nav_ready:
+		current_waypoint_index = -1
+		current_state = State.WALKING
+		set_next_waypoint()
+=======
+
+	print("Hunter hunt started.")
+	print("Hunter waypoint count: ", waypoints.size())
+
+	if waypoints.is_empty():
+		push_warning(
+			"Hunt started but no patrol points are configured."
+		)
+		current_state = State.IDLE
+		return
+
+	_begin_patrol()
+>>>>>>> Stashed changes
