@@ -6,6 +6,7 @@
 [ext_resource type="Texture2D" uid="uid://ba16p0h74eu3p" path="res://Assets/Level_one/door/textures/door1_baseColor.png" id="4_gni6d"]
 [ext_resource type="Texture2D" uid="uid://254e8etglqy3" path="res://Assets/Level_one/door/textures/door1_metallicRoughness.png" id="5_3lrk7"]
 [ext_resource type="Texture2D" uid="uid://b3ypu16adb8at" path="res://Assets/Level_one/door/textures/door1_normal.png" id="6_y3aq0"]
+[ext_resource type="PackedScene" uid="uid://quhfg8f7fwfx" path="res://Scenes/hunter.scn" id="7_3lrk7"]
 [ext_resource type="Script" uid="uid://befvi7sjesdal" path="res://Scripts/level_one.gd" id="8_level_one"]
 
 [sub_resource type="ProceduralSkyMaterial" id="ProceduralSkyMaterial_b7vm3"]
@@ -145,6 +146,12 @@ shadow_mesh = SubResource("ArrayMesh_nvx5v")
 [sub_resource type="BoxShape3D" id="BoxShape3D_tgw3l"]
 size = Vector3(20.80535, 4, 23.357124)
 
+[sub_resource type="PlaneMesh" id="PlaneMesh_0nfyp"]
+size = Vector2(25, 40)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_3lrk7"]
+size = Vector3(20, 0.001, 30)
+
 [node name="Level_One" type="Node3D" unique_id=1433939789]
 script = ExtResource("8_level_one")
 
@@ -209,7 +216,20 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 8.402198, -0.0033414364, 0)
 shape = SubResource("BoxShape3D_tgw3l")
 
 [node name="Ghost_Lily" parent="." unique_id=1907053835 instance=ExtResource("2_hi7j2")]
-transform = Transform3D(0.079999946, 0, 9.0617825e-05, 0, 0.08, 0, -9.0617825e-05, 0, 0.079999946, -4.1098185, 0.611874, 15.132824)
+transform = Transform3D(0.079999946, 0, 9.0617825e-05, 0, 0.08, 0, -9.0617825e-05, 0, 0.079999946, -4.1098185, 0.611874, 12.06723)
 
 [node name="Player" parent="." unique_id=810453740 instance=ExtResource("3_ik1yt")]
-transform = Transform3D(0.8, 0, 0, 0, 0.8, 0, 0, 0, 0.8, -6.3125525, 1.2425041, 10.528044)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -6.3125525, 0.6405791, 9.158136)
+
+[node name="floor" type="MeshInstance3D" parent="." unique_id=1245996078]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.11244631, 0)
+mesh = SubResource("PlaneMesh_0nfyp")
+
+[node name="StaticBody3D" type="StaticBody3D" parent="floor" unique_id=1274021080]
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="floor/StaticBody3D" unique_id=1170551054]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.11049938, 0)
+shape = SubResource("BoxShape3D_3lrk7")
+
+[node name="Hunter" parent="." unique_id=1151626801 instance=ExtResource("7_3lrk7")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -8, 0.92913353, 16)
