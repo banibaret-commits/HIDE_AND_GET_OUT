@@ -45,10 +45,9 @@ mesh = SubResource("PlayerHeadMesh")
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.45, 0)
 
 [node name="SpringArm3D" type="SpringArm3D" parent="Head" unique_id=1915217954]
-rotation = Vector3(0, 3.1415927, 0)
 spring_length = 4.2
 margin = 0.2
 
 [node name="Camera3D" type="Camera3D" parent="Head/SpringArm3D"]
-rotation = Vector3(-0.16, 3.1415927, 0)
+rotation = Vector3(-0.16, 0, 0)
 current = true

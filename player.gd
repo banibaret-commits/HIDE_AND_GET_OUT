@@ -63,7 +63,7 @@ func _physics_process(delta: float) -> void:
 		return
 
 	camera.rotation.y = (
-		0.0 if controls_enabled and Input.is_action_pressed("look_behind") else PI
+		PI if controls_enabled and Input.is_action_pressed("look_behind") else 0.0
 	)
 
 	if not is_on_floor():
