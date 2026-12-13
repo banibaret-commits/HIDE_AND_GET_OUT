@@ -40,7 +40,7 @@ enum State {
 @export var sight_range: float = 12.0
 @export var field_of_view: float = 140.0
 @export var eye_height: float = 1.2
-@export var player_eye_height: float = 1.0
+@export var player_eye_height: float = 0.45
 
 
 # --------------------------------------------------
@@ -586,6 +586,10 @@ func start_attack() -> void:
 
 func handle_attacking_state(delta: float) -> void:
 
+	if enable_safe_zone and is_player_in_safe_zone():
+		return_to_patrol()
+		return
+
 	velocity.x = 0.0
 	velocity.z = 0.0
 
@@ -609,6 +613,10 @@ func _on_animation_finished(anim_name: StringName) -> void:
 func finish_attack() -> void:
 
 	if current_state != State.ATTACKING:
+		return
+
+	if enable_safe_zone and is_player_in_safe_zone():
+		return_to_patrol()
 		return
 
 	current_state = State.END
@@ -754,14 +762,10 @@ func is_player_in_safe_zone() -> bool:
 	var local_center := zone_shape.to_local(body_shape.global_position)
 	var zone_box := zone_shape.shape as BoxShape3D
 	var zone_extents := zone_box.size * 0.5
-	var available_extents := zone_extents - body_extents
 	return (
-		available_extents.x >= 0.0
-		and available_extents.y >= 0.0
-		and available_extents.z >= 0.0
-		and absf(local_center.x) <= available_extents.x
-		and absf(local_center.y) <= available_extents.y
-		and absf(local_center.z) <= available_extents.z
+		absf(local_center.x) <= zone_extents.x + body_extents.x
+		and absf(local_center.y) <= zone_extents.y + body_extents.y
+		and absf(local_center.z) <= zone_extents.z + body_extents.z
 	)
 
 

@@ -1,0 +1,516 @@
+extends Node3D
+
+const EXIT_CODE := "4196"
+const HUNTER_WARNING_DISTANCE := 18.0
+const HUNTER_WARNING_RESET_DISTANCE := 20.0
+const HUNTER_WARNING_REPEAT_SECONDS := 7.0
+const AMBIENT_MUSIC := preload(
+	"res://Assets/Horror SFX Volume 1 - Drones 1 OGG/Horror Pack 1/Drones/horror_01_drone_01.ogg"
+)
+const WARNING_MUSIC := preload(
+	"res://Assets/Horror SFX Volume 1 - Drones 1 OGG/Horror Pack 1/Drones/horror_01_drone_02.ogg"
+)
+
+@onready var player: CharacterBody3D = $Player
+@onready var lily: CharacterBody3D = $Ghost_Lily
+@onready var hunter: CharacterBody3D = $Hunter
+@onready var navigation_agent: NavigationAgent3D = lily.get_node(
+	"NavigationAgent3D"
+) as NavigationAgent3D
+@onready var door_leaf: MeshInstance3D = $ExitDoor/DoorLeaf
+@onready var door_blocker: CollisionShape3D = $ExitDoor/Body/CollisionShape3D
+
+var safe_zones: Array[Area3D] = []
+var selected_safe_zone: Area3D
+var was_chasing := false
+var hunter_was_near := false
+var hunter_warning_cooldown := 0.0
+var puzzle_open := false
+var level_complete := false
+var hint_count := 0
+var dialogue_timer := 0.0
+var fps_timer := 0.0
+var low_fps_samples := 0
+var high_fps_samples := 0
+var is_talking := false
+var safe_zone_displayed_hidden := false
+
+var ambient_player: AudioStreamPlayer
+var warning_player: AudioStreamPlayer
+var hud: CanvasLayer
+var status_label: Label
+var prompt_label: Label
+var dialogue_label: Label
+var instructions_label: Label
+var fps_label: Label
+var puzzle_panel: PanelContainer
+var answer_input: LineEdit
+var feedback_label: Label
+var hint_button: Button
+var completion_label: Label
+
+const HINTS: Array[String] = [
+	"Read the four phrases in order; each gives one digit.",
+	"Count the hooks, mirror, cuts, then knots.",
+	"The exit code is 4196."
+]
+
+
+func _ready() -> void:
+	randomize()
+	_build_hud()
+	_start_music(AMBIENT_MUSIC, -19.0, "LevelTwoAmbient")
+
+	for node in get_tree().get_nodes_in_group("safe_zones"):
+		if node is Area3D and is_ancestor_of(node):
+			safe_zones.append(node as Area3D)
+
+	if safe_zones.is_empty():
+		push_error("Level Two requires at least one safe zone.")
+	else:
+		selected_safe_zone = safe_zones.pick_random()
+		_set_safe_zone_materials(false)
+		hunter.set("safe_zone", selected_safe_zone)
+
+	warning_player = AudioStreamPlayer.new()
+	warning_player.name = "HunterWarning"
+	warning_player.volume_db = -10.0
+	add_child(warning_player)
+	warning_player.stream = WARNING_MUSIC
+	if warning_player.stream is AudioStreamOggVorbis:
+		(warning_player.stream as AudioStreamOggVorbis).loop = true
+
+	player.call("set_controls_enabled", true)
+	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+	status_label.text = "Follow the four-line clue beside the entrance door, then enter its digits at the exit."
+	_refresh_prompt()
+
+
+func _process(delta: float) -> void:
+	fps_timer += delta
+	if fps_timer >= 0.5:
+		fps_timer = 0.0
+		var current_fps := Engine.get_frames_per_second()
+		var viewport := get_viewport()
+		if current_fps < 30:
+			low_fps_samples += 1
+			high_fps_samples = 0
+			if low_fps_samples >= 3 and viewport.scaling_3d_scale > 0.55:
+				viewport.scaling_3d_scale = maxf(0.55, viewport.scaling_3d_scale - 0.1)
+				low_fps_samples = 0
+		elif current_fps > 45:
+			high_fps_samples += 1
+			low_fps_samples = 0
+			if high_fps_samples >= 6 and viewport.scaling_3d_scale < 0.85:
+				viewport.scaling_3d_scale = minf(0.85, viewport.scaling_3d_scale + 0.05)
+				high_fps_samples = 0
+		else:
+			low_fps_samples = 0
+			high_fps_samples = 0
+		fps_label.text = "FPS: %d | 3D: %d%%" % [
+			current_fps,
+			roundi(viewport.scaling_3d_scale * 100.0)
+		]
+		fps_label.add_theme_color_override(
+			"font_color",
+			Color(0.5, 1.0, 0.62) if current_fps >= 30 else Color(1.0, 0.62, 0.35)
+		)
+
+	if is_talking:
+		dialogue_timer -= delta
+		if dialogue_timer <= 0.0:
+			is_talking = false
+			dialogue_label.hide()
+
+
+func _physics_process(_delta: float) -> void:
+	if level_complete:
+		return
+	hunter_warning_cooldown = maxf(0.0, hunter_warning_cooldown - _delta)
+	_update_hunter_state()
+	_update_lily()
+	_update_safe_zone_state()
+	_refresh_prompt()
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if level_complete:
+		return
+	if puzzle_open:
+		if event.is_action_pressed("ui_cancel"):
+			_close_puzzle()
+			get_viewport().set_input_as_handled()
+		return
+	if event.is_action_pressed("interact") and _is_near_exit():
+		_open_puzzle()
+		get_viewport().set_input_as_handled()
+
+
+func _build_hud() -> void:
+	hud = CanvasLayer.new()
+	hud.name = "LevelTwoHUD"
+	add_child(hud)
+
+	status_label = Label.new()
+	status_label.position = Vector2(24, 132)
+	status_label.size = Vector2(1000, 40)
+	status_label.add_theme_font_size_override("font_size", 18)
+	status_label.add_theme_color_override("font_color", Color.WHITE)
+	hud.add_child(status_label)
+
+	instructions_label = Label.new()
+	instructions_label.text = (
+		"OBJECTIVE\n"
+		+ "1. Read the four-line clue beside the entrance door from top to bottom.\n"
+		+ "2. Count the hooks, mirror, cuts, then knots; enter those four counts at the exit.\n"
+		+ "3. The hunter starts patrolling after 2.5 seconds; hide in the glowing green zone if he spots you."
+	)
+	instructions_label.position = Vector2(24, 18)
+	instructions_label.size = Vector2(1080, 106)
+	instructions_label.add_theme_font_size_override("font_size", 16)
+	instructions_label.add_theme_color_override("font_color", Color(0.91, 0.95, 1.0))
+	instructions_label.add_theme_color_override("font_shadow_color", Color(0.015, 0.025, 0.05, 0.9))
+	instructions_label.add_theme_constant_override("shadow_offset_x", 1)
+	instructions_label.add_theme_constant_override("shadow_offset_y", 1)
+	hud.add_child(instructions_label)
+
+	var controls := Label.new()
+	controls.text = "WASD / Arrows: move   Mouse: look   Space: jump   E: interact   Click: capture mouse   Esc: release"
+	controls.position = Vector2(24, 176)
+	controls.size = Vector2(900, 30)
+	controls.add_theme_font_size_override("font_size", 16)
+	controls.add_theme_color_override("font_color", Color.WHITE)
+	hud.add_child(controls)
+
+	fps_label = Label.new()
+	fps_label.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+	fps_label.position = Vector2(-250, 18)
+	fps_label.size = Vector2(226, 28)
+	fps_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	fps_label.add_theme_font_size_override("font_size", 18)
+	fps_label.add_theme_color_override("font_color", Color(0.5, 1.0, 0.62))
+	hud.add_child(fps_label)
+
+	var crosshair := Label.new()
+	crosshair.text = "+"
+	crosshair.set_anchors_preset(Control.PRESET_CENTER)
+	crosshair.position = Vector2(-8, -14)
+	crosshair.size = Vector2(16, 28)
+	crosshair.add_theme_font_size_override("font_size", 24)
+	crosshair.add_theme_color_override("font_color", Color.WHITE)
+	hud.add_child(crosshair)
+
+	prompt_label = Label.new()
+	prompt_label.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
+	prompt_label.position = Vector2(-360, -84)
+	prompt_label.size = Vector2(720, 42)
+	prompt_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	prompt_label.add_theme_font_size_override("font_size", 20)
+	prompt_label.add_theme_color_override("font_color", Color.WHITE)
+	hud.add_child(prompt_label)
+
+	dialogue_label = Label.new()
+	dialogue_label.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
+	dialogue_label.position = Vector2(-500, -140)
+	dialogue_label.size = Vector2(1000, 54)
+	dialogue_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	dialogue_label.add_theme_font_size_override("font_size", 20)
+	dialogue_label.add_theme_color_override("font_color", Color(0.78, 0.92, 1.0))
+	dialogue_label.hide()
+	hud.add_child(dialogue_label)
+
+	puzzle_panel = PanelContainer.new()
+	puzzle_panel.set_anchors_preset(Control.PRESET_CENTER)
+	puzzle_panel.position = Vector2(-320, -190)
+	puzzle_panel.size = Vector2(640, 380)
+	puzzle_panel.hide()
+	hud.add_child(puzzle_panel)
+
+	var contents := VBoxContainer.new()
+	contents.add_theme_constant_override("separation", 14)
+	contents.add_theme_constant_override("margin_left", 24)
+	contents.add_theme_constant_override("margin_right", 24)
+	contents.add_theme_constant_override("margin_top", 20)
+	contents.add_theme_constant_override("margin_bottom", 20)
+	puzzle_panel.add_child(contents)
+
+	var heading := Label.new()
+	heading.text = "THE SECOND-FLOOR EXIT"
+	heading.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	heading.add_theme_font_size_override("font_size", 26)
+	contents.add_child(heading)
+
+	var instructions := Label.new()
+	instructions.text = (
+		"Read the four lines in order. Count the hooks, mirror, cuts, then knots; "
+		+ "enter those four numbers in that order."
+	)
+	instructions.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	instructions.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	contents.add_child(instructions)
+
+	answer_input = LineEdit.new()
+	answer_input.placeholder_text = "Four-digit code"
+	answer_input.max_length = 4
+	answer_input.alignment = HORIZONTAL_ALIGNMENT_CENTER
+	answer_input.add_theme_font_size_override("font_size", 22)
+	answer_input.text_submitted.connect(_submit_answer)
+	contents.add_child(answer_input)
+
+	feedback_label = Label.new()
+	feedback_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	contents.add_child(feedback_label)
+
+	var buttons := HBoxContainer.new()
+	buttons.alignment = BoxContainer.ALIGNMENT_CENTER
+	contents.add_child(buttons)
+
+	var unlock_button := Button.new()
+	unlock_button.text = "Unlock"
+	unlock_button.pressed.connect(_submit_current_answer)
+	buttons.add_child(unlock_button)
+
+	hint_button = Button.new()
+	hint_button.pressed.connect(_give_hint)
+	buttons.add_child(hint_button)
+	_update_hint_button()
+
+	var close_button := Button.new()
+	close_button.text = "Close"
+	close_button.pressed.connect(_close_puzzle)
+	buttons.add_child(close_button)
+
+	completion_label = Label.new()
+	completion_label.set_anchors_preset(Control.PRESET_CENTER)
+	completion_label.position = Vector2(-340, -80)
+	completion_label.size = Vector2(680, 160)
+	completion_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	completion_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	completion_label.add_theme_font_size_override("font_size", 36)
+	completion_label.add_theme_color_override("font_color", Color(0.75, 1.0, 0.8))
+	completion_label.text = "YOU ESCAPED\nThe second-floor exit is open."
+	completion_label.hide()
+	hud.add_child(completion_label)
+
+
+func _start_music(stream: AudioStream, volume: float, player_name: String) -> void:
+	ambient_player = AudioStreamPlayer.new()
+	ambient_player.name = player_name
+	ambient_player.stream = stream
+	ambient_player.volume_db = volume
+	add_child(ambient_player)
+	if ambient_player.stream is AudioStreamOggVorbis:
+		var ogg_stream := ambient_player.stream as AudioStreamOggVorbis
+		ogg_stream.loop = true
+	ambient_player.play()
+
+
+func _update_hunter_state() -> void:
+	var hunting := int(hunter.get("current_state")) == 2
+	var player_hidden := bool(hunter.call("is_player_in_safe_zone"))
+	var warning_distance := (
+		HUNTER_WARNING_RESET_DISTANCE if hunter_was_near else HUNTER_WARNING_DISTANCE
+	)
+	var hunter_near := (
+		bool(hunter.get("hunt_started"))
+		and not player_hidden
+		and player.global_position.distance_to(hunter.global_position) <= warning_distance
+	)
+	if hunting and not was_chasing:
+		warning_player.play()
+		_show_lily_message("The hunter sees you! Follow me to the marked hiding place.", 5.0)
+		status_label.text = "HIDE! Reach the glowing safe zone before the hunter catches you."
+		hunter_warning_cooldown = HUNTER_WARNING_REPEAT_SECONDS
+	elif not hunting and was_chasing:
+		warning_player.stop()
+		if player_hidden:
+			status_label.text = "Safe! The hunter cannot see you here."
+		else:
+			status_label.text = "The hunter has lost you. Find the clue and unlock the exit."
+	elif not hunting and hunter_near and not hunter_was_near:
+		warning_player.play()
+		_show_lily_message("The hunter is close! Run to the glowing green safe zone now.", 5.0)
+		status_label.text = "Lily warns the hunter is nearby! Run to the green safe zone."
+		hunter_warning_cooldown = HUNTER_WARNING_REPEAT_SECONDS
+	elif not hunting and not hunter_near and hunter_was_near:
+		warning_player.stop()
+		if player_hidden:
+			status_label.text = "Safe! The hunter cannot see you here."
+		else:
+			status_label.text = "The hunter has moved away. Continue solving the clue."
+	elif (hunting or hunter_near) and not player_hidden and hunter_warning_cooldown <= 0.0:
+		warning_player.play()
+		_show_lily_message("Keep moving! The hunter is still nearby; run to the green safe zone.", 5.0)
+		status_label.text = "The hunter is still nearby. Keep running to the green safe zone."
+		hunter_warning_cooldown = HUNTER_WARNING_REPEAT_SECONDS
+	if not hunting and not hunter_near:
+		hunter_warning_cooldown = 0.0
+	hunter_was_near = hunter_near
+	was_chasing = hunting
+	if selected_safe_zone != null:
+		hunter.set("safe_zone", selected_safe_zone)
+
+
+func _update_safe_zone_state() -> void:
+	if selected_safe_zone == null:
+		return
+	var player_hidden := bool(hunter.call("is_player_in_safe_zone"))
+	if player_hidden != safe_zone_displayed_hidden:
+		safe_zone_displayed_hidden = player_hidden
+		_set_safe_zone_materials(player_hidden)
+	if player_hidden and was_chasing:
+		status_label.text = "Safe! The hunter cannot see you here."
+		if warning_player.playing:
+			warning_player.stop()
+
+
+func _set_safe_zone_materials(player_hidden: bool) -> void:
+	safe_zone_displayed_hidden = player_hidden
+	for zone in safe_zones:
+		var marker := zone.get_node_or_null("SafeZoneFloor") as MeshInstance3D
+		if marker == null:
+			continue
+		var is_active_zone := zone == selected_safe_zone
+		var material := StandardMaterial3D.new()
+		material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		if is_active_zone:
+			material.albedo_color = Color(0.12, 0.95, 0.32, 0.55)
+			material.emission = Color(0.05, 0.7, 0.1)
+		else:
+			material.albedo_color = Color(0.55, 0.08, 0.08, 0.45)
+			material.emission = Color(0.22, 0.01, 0.01)
+		material.emission_enabled = true
+		material.emission_energy_multiplier = 1.4
+		material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		marker.material_override = material
+
+
+func _update_lily() -> void:
+	if navigation_agent == null or is_talking:
+		_stop_lily()
+		return
+
+	var follow_target := player.global_position - player.global_transform.basis.z * 1.4
+	follow_target.y = lily.global_position.y
+	var hunting := int(hunter.get("current_state")) == 2
+	if hunting and selected_safe_zone != null:
+		follow_target = selected_safe_zone.global_position
+		follow_target.y = lily.global_position.y
+
+	if _xz_distance(lily.global_position, follow_target) <= 1.3:
+		_stop_lily()
+		if lily.has_method("change_state"):
+			lily.call("change_state", 0)
+		return
+
+	navigation_agent.target_position = follow_target
+	var next_position := navigation_agent.get_next_path_position()
+	var direction := next_position - lily.global_position
+	direction.y = 0.0
+	if direction.length() <= 0.05:
+		_stop_lily()
+		return
+
+	direction = direction.normalized()
+	lily.velocity.x = direction.x * (2.2 if hunting else 1.8)
+	lily.velocity.z = direction.z * (2.2 if hunting else 1.8)
+	lily.look_at(lily.global_position - direction, Vector3.UP)
+	lily.move_and_slide()
+	if lily.has_method("change_state"):
+		lily.call("change_state", 2 if hunting else 1)
+
+
+func _stop_lily() -> void:
+	lily.velocity = Vector3.ZERO
+	lily.move_and_slide()
+
+
+func _show_lily_message(message: String, duration: float) -> void:
+	is_talking = true
+	dialogue_timer = duration
+	dialogue_label.text = "Lily: " + message
+	dialogue_label.show()
+	if lily.has_method("change_state"):
+		lily.call("change_state", 3)
+
+
+func _open_puzzle() -> void:
+	puzzle_open = true
+	answer_input.text = ""
+	feedback_label.text = ""
+	puzzle_panel.show()
+	prompt_label.hide()
+	player.call("set_controls_enabled", false)
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	answer_input.grab_focus()
+
+
+func _close_puzzle() -> void:
+	puzzle_open = false
+	puzzle_panel.hide()
+	player.call("set_controls_enabled", true)
+	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+
+
+func _submit_current_answer() -> void:
+	_submit_answer(answer_input.text)
+
+
+func _submit_answer(answer: String) -> void:
+	if not puzzle_open or level_complete:
+		return
+	if answer.length() != EXIT_CODE.length() or not answer.is_valid_int():
+		feedback_label.text = "Enter exactly four digits."
+		return
+	if answer != EXIT_CODE:
+		feedback_label.text = "Incorrect. Read the clue from top to bottom."
+		answer_input.select_all()
+		return
+
+	level_complete = true
+	puzzle_open = false
+	puzzle_panel.hide()
+	prompt_label.hide()
+	status_label.text = "The lock clicks open..."
+	player.call("set_controls_enabled", false)
+	door_blocker.set_deferred("disabled", true)
+	hunter.call("stop_hunt")
+	warning_player.stop()
+	var tween := create_tween()
+	tween.tween_property(door_leaf, "rotation:y", -PI * 0.5, 0.8)
+	await tween.finished
+	completion_label.show()
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+
+
+func _give_hint() -> void:
+	if hint_count >= HINTS.size():
+		feedback_label.text = "Lily has shared all her hints."
+		return
+	_show_lily_message(HINTS[hint_count], 6.0)
+	hint_count += 1
+	_update_hint_button()
+
+
+func _update_hint_button() -> void:
+	if hint_button != null:
+		hint_button.text = "Ask Lily (%d/3)" % hint_count
+
+
+func _is_near_exit() -> bool:
+	return player.global_position.distance_to($ExitDoor.global_position) <= 3.0
+
+
+func _refresh_prompt() -> void:
+	if puzzle_open or level_complete:
+		prompt_label.hide()
+	elif _is_near_exit():
+		prompt_label.text = "Press E to enter the exit code."
+		prompt_label.show()
+	else:
+		prompt_label.text = ""
+		prompt_label.hide()
+
+
+func _xz_distance(first: Vector3, second: Vector3) -> float:
+	return Vector2(first.x - second.x, first.z - second.z).length()
