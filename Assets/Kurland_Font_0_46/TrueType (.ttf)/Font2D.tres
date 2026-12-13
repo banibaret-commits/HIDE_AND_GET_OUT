@@ -1,0 +1,7 @@
+[gd_resource type="Theme" format=3 uid="uid://duly2ddlmljk"]
+
+[ext_resource type="FontFile" uid="uid://dji5rhqe7pf3m" path="res://Assets/Kurland_Font_0_46/TrueType (.ttf)/Kurland-Italic.ttf" id="1_sqobf"]
+
+[resource]
+Label/colors/font_color = Color(1, 1, 1, 1)
+Label/fonts/font = ExtResource("1_sqobf")
