@@ -7,8 +7,8 @@ radius = 0.4
 height = 1.8
 
 [node name="Player" type="CharacterBody3D" unique_id=810453740]
-collision_layer = 1
-collision_mask = 1
+collision_layer = 2
+floor_snap_length = 0.3
 script = ExtResource("1_v0iea")
 
 [node name="Camera3D" type="Camera3D" parent="." unique_id=1577984059]
@@ -16,4 +16,15 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.1, 0)
 current = true
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="." unique_id=1259376387]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.7481379, 0)
 shape = SubResource("CapsuleShape3D_0nfyp")
+
+[node name="Head" type="Node3D" parent="." unique_id=586846930]
+
+[node name="Camera3D" type="Camera3D" parent="Head" unique_id=1577984059]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.4828126, 0)
+current = true
+
+[node name="SpringArm3D" type="SpringArm3D" parent="Head" unique_id=1915217954]
+spring_length = 0.44232893
+margin = 0.05

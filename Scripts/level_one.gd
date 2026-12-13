@@ -1,10 +1,11 @@
 extends Node3D
 
-enum LilyState {
+enum HunterState {
 	IDLE,
-	WALK,
-	RUN,
-	FLOAT
+	WALKING,
+	CHASING,
+	ATTACKING,
+	END
 }
 
 const LEVEL_TWO_SCENE := "res://Scenes/level_two.tscn"
@@ -23,14 +24,29 @@ const HINTS: Array[String] = [
 	"Count each letter in LOST in the sentence beneath the heading.",
 	"The four-digit door code is 6528."
 ]
-const STORIES: Array[String] = [
-	"I used to collect little things I found in the forest. I wonder where they are now.",
-	"I once got lost during a camping trip. It was quite an adventure!",
-	"I always wanted to become a detective. I loved solving mysteries."
+const SAFE_ZONE_SIZE := Vector3(2.4, 3.6, 2.4)
+const SAFE_ZONE_POSITIONS: Array[Vector3] = [
+	Vector3(-6.5, 0.75, 6.0),
+	Vector3(-3.5, 0.75, 6.0),
+	Vector3(-1.0, 0.75, 8.0),
+	Vector3(-1.0, 0.75, 11.0)
 ]
+const PATROL_POSITIONS: Array[Vector3] = [
+	Vector3(-8.0, 0.5, 5.0),
+	Vector3(-7.0, 0.5, 7.0),
+	Vector3(-5.0, 0.5, 6.0),
+	Vector3(-3.0, 0.5, 6.0),
+	Vector3(-1.0, 0.5, 6.0),
+	Vector3(-1.0, 0.5, 8.0),
+	Vector3(-1.0, 0.5, 10.0),
+	Vector3(-1.0, 0.5, 12.0),
+	Vector3(-6.0, 0.5, 13.0),
+	Vector3(-8.0, 0.5, 13.0)
+]
+
 @onready var first_floor: Node3D = $First_Floor
 @onready var player: CharacterBody3D = $Player
-@onready var lily: CharacterBody3D = $Ghost_Lily
+@onready var hunter: CharacterBody3D = _find_hunter_controller()
 @onready var door_leaf: Node3D = $Door/Sketchfab_model/edda2754bf9e423fadf709f11c24ee52_fbx/RootNode/door
 @onready var door_mesh: MeshInstance3D = door_leaf.get_node("door") as MeshInstance3D
 @onready var door_blocker: CollisionShape3D = door_mesh.get_node(
@@ -58,8 +74,16 @@ var answer_input: LineEdit
 var puzzle_feedback_label: Label
 var hint_button: Button
 
+var safe_zones: Array[Area3D] = []
+var patrol_points: Array[Marker3D] = []
+var selected_safe_zone: Area3D
+var retreating_safe_zone: Area3D
 var puzzle_open: bool = false
 var door_transition_started: bool = false
+var game_finished: bool = false
+var hunter_detected: bool = false
+var player_reached_safe_zone: bool = false
+var safe_zone_timer: float = 0.0
 var hint_count: int = 0
 var puzzle_hint_timer: float = 0.0
 var is_talking: bool = false
@@ -78,25 +102,36 @@ var player_is_hidden: bool = false
 func _ready() -> void:
 	randomize()
 	_build_hud()
+	_create_safe_zones()
+	_create_patrol_points()
 	_create_door_light()
 	_start_horror_music()
 	_setup_hunter_support()
 	_setup_atmosphere()
 
+	player.add_to_group("players")
+	player.set_meta("is_safe", false)
 	player.call("set_controls_enabled", true)
-	next_story_time = randf_range(45.0, 75.0)
+	if not hunter.has_method("configure_for_game"):
+		push_error("The Hunter node needs the hunter.gd controller.")
+		return
+	if not hunter.has_signal("player_caught"):
+		push_error("The Hunter controller needs to emit player_caught.")
+		return
 
-	if navigation_agent == null:
-		push_error("Lily needs a NavigationAgent3D child in level_one.")
-	else:
-		await get_tree().physics_frame
-		var map_rid := navigation_agent.get_navigation_map()
-		while map_rid.is_valid() and NavigationServer3D.map_get_iteration_id(map_rid) == 0:
-			await get_tree().physics_frame
+	if not hunter.is_connected("player_caught", _on_player_caught):
+		hunter.connect("player_caught", _on_player_caught)
 
 	status_label.text = "Look for the wall sign marked LOST, then enter the four counts at the exit."
 	_refresh_prompt()
 
+	hunter.set("waypoints", patrol_points)
+	hunter.call("configure_for_game", player, safe_zones[0], patrol_points)
+	if hunter.has_method("start_hunt"):
+		hunter.call("start_hunt")
+	else:
+		push_error("The Hunter controller needs a start_hunt() method.")
+		return
 
 func _start_horror_music() -> void:
 	var music := AudioStreamPlayer.new()
@@ -154,14 +189,16 @@ func _process(delta: float) -> void:
 	if not is_talking:
 		return
 
-	dialogue_timer -= delta
-	if dialogue_timer <= 0.0:
-		is_talking = false
-		dialogue_label.hide()
+	_keep_inside_first_floor(player)
+	_update_hunter_state(delta)
+	_update_hunter_retreat()
+	_update_safe_zone_visuals()
+	_update_puzzle_hints(delta)
+	_refresh_prompt()
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if door_transition_started:
+	if game_finished or door_transition_started:
 		return
 
 	if puzzle_open:
@@ -239,17 +276,6 @@ func _build_hud() -> void:
 	prompt_label.add_theme_color_override("font_color", Color.WHITE)
 	hud.add_child(prompt_label)
 
-	dialogue_label = Label.new()
-	dialogue_label.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
-	dialogue_label.position = Vector2(-500, -150)
-	dialogue_label.size = Vector2(1000, 54)
-	dialogue_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	dialogue_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	dialogue_label.add_theme_font_size_override("font_size", 20)
-	dialogue_label.add_theme_color_override("font_color", Color(0.82, 0.94, 1.0))
-	dialogue_label.hide()
-	hud.add_child(dialogue_label)
-
 	puzzle_panel = PanelContainer.new()
 	puzzle_panel.set_anchors_preset(Control.PRESET_CENTER)
 	puzzle_panel.position = Vector2(-330, -205)
@@ -313,6 +339,67 @@ func _build_hud() -> void:
 	buttons.add_child(close_button)
 
 	_update_hint_button()
+
+
+func _find_hunter_controller() -> CharacterBody3D:
+	for node in get_tree().get_nodes_in_group("hunters"):
+		if is_ancestor_of(node) and node is CharacterBody3D and node.has_method("configure_for_game"):
+			return node as CharacterBody3D
+
+	for node in find_children("*", "CharacterBody3D", true, false):
+		if node.has_method("configure_for_game"):
+			return node as CharacterBody3D
+	return null
+
+
+func _create_safe_zones() -> void:
+	var zone_root := Node3D.new()
+	zone_root.name = "SafeZones"
+	first_floor.add_child(zone_root)
+
+	for index in range(SAFE_ZONE_POSITIONS.size()):
+		var zone := Area3D.new()
+		zone.name = "SafeZone%d" % (index + 1)
+		zone.position = SAFE_ZONE_POSITIONS[index]
+		zone.collision_layer = 0
+		zone.collision_mask = player.collision_layer
+		zone.monitoring = true
+		zone.add_to_group("safe_zones")
+		zone_root.add_child(zone)
+
+		var shape_node := CollisionShape3D.new()
+		var shape := BoxShape3D.new()
+		shape.size = SAFE_ZONE_SIZE
+		shape_node.shape = shape
+		zone.add_child(shape_node)
+
+		var visual := MeshInstance3D.new()
+		visual.name = "SafeZoneVisual"
+		var mesh := BoxMesh.new()
+		mesh.size = SAFE_ZONE_SIZE
+		visual.mesh = mesh
+
+		var material := StandardMaterial3D.new()
+		material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		material.albedo_color = Color(0.2, 0.65, 1.0, 0.16)
+		material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		visual.material_override = material
+		zone.add_child(visual)
+		safe_zones.append(zone)
+
+
+func _create_patrol_points() -> void:
+	var waypoint_root := Node3D.new()
+	waypoint_root.name = "Waypoints"
+	first_floor.add_child(waypoint_root)
+
+	for index in range(PATROL_POSITIONS.size()):
+		var waypoint := Marker3D.new()
+		waypoint.name = "PatrolPoint%d" % (index + 1)
+		waypoint.position = PATROL_POSITIONS[index]
+		waypoint.add_to_group("hunter_waypoints")
+		waypoint_root.add_child(waypoint)
+		patrol_points.append(waypoint)
 
 
 func _create_door_light() -> void:
@@ -383,6 +470,8 @@ func _submit_answer(answer: String) -> void:
 	hunter.call("stop_hunt")
 	warning_player.stop()
 	door_blocker.set_deferred("disabled", true)
+	if hunter.has_method("stop_hunt"):
+		hunter.call("stop_hunt")
 
 	var glow_material := StandardMaterial3D.new()
 	glow_material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
@@ -405,6 +494,8 @@ func _submit_answer(answer: String) -> void:
 		status_label.text = "The door opened, but level two could not load (error %d)." % scene_error
 		push_error("Could not load %s (error %d)." % [LEVEL_TWO_SCENE, scene_error])
 		player.call("set_controls_enabled", true)
+		if hunter.has_method("start_hunt"):
+			hunter.call("start_hunt")
 
 
 func _is_near_door() -> bool:
@@ -412,7 +503,7 @@ func _is_near_door() -> bool:
 
 
 func _refresh_prompt() -> void:
-	if puzzle_open or door_transition_started:
+	if puzzle_open or door_transition_started or game_finished:
 		prompt_label.hide()
 	elif _is_near_door():
 		prompt_label.text = "Press E to enter the door code."
@@ -422,12 +513,39 @@ func _refresh_prompt() -> void:
 		prompt_label.show()
 
 
-func _update_lily() -> void:
-	if navigation_agent == null:
-		_stop_lily()
+func _update_hunter_state(delta: float) -> void:
+	var hunter_state := int(hunter.get("current_state"))
+	if (
+		hunter_state == HunterState.CHASING
+		and not hunter_detected
+		and retreating_safe_zone == null
+	):
+		_begin_escape_sequence()
+
+	if not hunter_detected or selected_safe_zone == null:
 		return
-	if is_talking:
-		_stop_lily()
+
+	if _is_body_fully_inside_zone(player, selected_safe_zone):
+		if not player_reached_safe_zone:
+			player_reached_safe_zone = true
+			player.set_meta("is_safe", true)
+			hunter.set("enable_attack", false)
+			status_label.text = "Safe. Stay inside the green zone."
+		safe_zone_timer += delta
+		if safe_zone_timer >= 2.0:
+			_end_escape_sequence()
+	elif player_reached_safe_zone:
+		player_reached_safe_zone = false
+		safe_zone_timer = 0.0
+		player.set_meta("is_safe", false)
+		hunter.set("enable_attack", true)
+		status_label.text = "You left the safe zone. Get back inside!"
+
+
+func _begin_escape_sequence() -> void:
+	selected_safe_zone = _choose_safe_zone()
+	if selected_safe_zone == null:
+		push_error("No safe zone is available for the player.")
 		return
 
 	var follow_target := player.global_position - player.global_transform.basis.z * 1.4
@@ -458,14 +576,83 @@ func _move_lily_toward_target(speed: float) -> void:
 		lily.look_at(lily.global_position - direction, Vector3.UP)
 	lily.move_and_slide()
 
+func _choose_safe_zone() -> Area3D:
+	var available_zones: Array[Area3D] = []
+	for zone in safe_zones:
+		if not _is_body_fully_inside_zone(player, zone):
+			available_zones.append(zone)
+	if available_zones.is_empty():
+		available_zones.assign(safe_zones)
+	return available_zones.pick_random() if not available_zones.is_empty() else null
 
-func _stop_lily() -> void:
-	lily.velocity = Vector3.ZERO
-	lily.move_and_slide()
+
+func _update_hunter_retreat() -> void:
+	if retreating_safe_zone == null:
+		return
+	if not _is_body_fully_inside_zone(player, retreating_safe_zone):
+		hunter.set("safe_zone", null)
+		retreating_safe_zone = null
+		return
+	if hunter.global_position.distance_to(retreating_safe_zone.global_position) >= 4.0:
+		hunter.set("safe_zone", null)
+		retreating_safe_zone = null
 
 
-func _update_hints_and_stories(delta: float) -> void:
-	if puzzle_open and not is_talking:
+func _update_safe_zone_visuals() -> void:
+	for zone in safe_zones:
+		var visual := zone.get_node_or_null("SafeZoneVisual") as MeshInstance3D
+		if visual == null:
+			continue
+		var material := visual.material_override as StandardMaterial3D
+		if zone == selected_safe_zone:
+			material.albedo_color = (
+				Color(0.1, 1.0, 0.2, 0.28)
+				if player_reached_safe_zone
+				else Color(1.0, 0.8, 0.15, 0.22)
+			)
+		else:
+			material.albedo_color = Color(0.2, 0.65, 1.0, 0.16)
+
+
+func _is_body_fully_inside_zone(body: CharacterBody3D, zone: Area3D) -> bool:
+	var body_shape := body.get_node_or_null("CollisionShape3D") as CollisionShape3D
+	var zone_shape := zone.get_node_or_null("CollisionShape3D") as CollisionShape3D
+	if body_shape == null or zone_shape == null or not zone_shape.shape is BoxShape3D:
+		return zone.overlaps_body(body)
+
+	var body_extents := Vector3.ZERO
+	var body_basis := body_shape.global_transform.basis
+	var shape := body_shape.shape
+	if shape is CapsuleShape3D:
+		var capsule_shape := shape as CapsuleShape3D
+		var radius_scale := maxf(body_basis.x.length(), body_basis.z.length())
+		body_extents.x = capsule_shape.radius * radius_scale
+		body_extents.z = capsule_shape.radius * radius_scale
+		body_extents.y = maxf(
+			capsule_shape.height * body_basis.y.length() * 0.5,
+			body_extents.x
+		)
+	elif shape is BoxShape3D:
+		var box_shape := shape as BoxShape3D
+		body_extents = box_shape.size * 0.5
+	else:
+		return zone.overlaps_body(body)
+
+	var local_center := zone_shape.to_local(body_shape.global_position)
+	var zone_box := zone_shape.shape as BoxShape3D
+	var available_extents := zone_box.size * 0.5 - body_extents
+	return (
+		available_extents.x >= 0.0
+		and available_extents.y >= 0.0
+		and available_extents.z >= 0.0
+		and absf(local_center.x) <= available_extents.x
+		and absf(local_center.y) <= available_extents.y
+		and absf(local_center.z) <= available_extents.z
+	)
+
+
+func _update_puzzle_hints(delta: float) -> void:
+	if puzzle_open and not hunter_detected:
 		puzzle_hint_timer += delta
 		if hint_count < HINTS.size() and puzzle_hint_timer >= 18.0:
 			_give_hint()
@@ -486,29 +673,30 @@ func _update_hints_and_stories(delta: float) -> void:
 
 func _give_hint() -> void:
 	if hint_count >= HINTS.size():
-		puzzle_feedback_label.text = "Lily has shared all three of her hints."
+		puzzle_feedback_label.text = "All three hints have been revealed."
 		return
-	_show_lily_message(HINTS[hint_count], 7.0)
+	puzzle_feedback_label.text = HINTS[hint_count]
 	hint_count += 1
 	_update_hint_button()
 
 
 func _update_hint_button() -> void:
 	if hint_button != null:
-		hint_button.text = "Ask Lily for a hint (%d/3)" % hint_count
+		hint_button.text = "Show hint (%d/3)" % hint_count
 
 
-func _show_lily_message(message: String, duration: float) -> void:
-	is_talking = true
-	dialogue_timer = duration
-	dialogue_label.text = "Lily: " + message
-	dialogue_label.show()
-	_set_lily_state(LilyState.FLOAT)
-
-
-func _set_lily_state(state: int) -> void:
-	if lily.has_method("change_state"):
-		lily.call("change_state", state)
+func _end_escape_sequence() -> void:
+	hunter_detected = false
+	player_reached_safe_zone = false
+	safe_zone_timer = 0.0
+	player.set_meta("is_safe", false)
+	retreating_safe_zone = selected_safe_zone
+	selected_safe_zone = null
+	hunter.set("safe_zone", retreating_safe_zone)
+	hunter.set("enable_attack", true)
+	if hunter.has_method("return_to_patrol"):
+		hunter.call("return_to_patrol")
+	status_label.text = "The Hunter has returned to his patrol. Keep searching for the exit code."
 
 
 func _xz_distance(first: Vector3, second: Vector3) -> float:
