@@ -7,7 +7,7 @@
 [ext_resource type="PackedScene" uid="uid://ckrvppb612alg" path="res://Assets/chair/scene.gltf" id="6_chair"]
 [ext_resource type="PackedScene" uid="uid://brjw4dqx6hb1e" path="res://Assets/light/scene.gltf" id="7_lamp"]
 [ext_resource type="PackedScene" uid="uid://e8hfcj4ag5ra" path="res://Assets/street_lamp/street_lamp_02_1k.gltf" id="8_streetlamp"]
-[ext_resource type="PackedScene" uid="uid://quhfg8f7fwfx" path="res://Scenes/hunter.scn" id="11_hunter_model"]
+[ext_resource type="PackedScene" path="res://Scenes/hunter.tscn" id="11_hunter_model"]
 
 [sub_resource type="ProceduralSkyMaterial" id="ProceduralSkyMaterial_level_two"]
 sky_horizon_color = Color(0.66224277, 0.6717428, 0.6867428, 1)
