@@ -1,6 +1,7 @@
 [gd_scene format=3 uid="uid://chk371paiqxd2"]
 
 [ext_resource type="Script" uid="uid://dwbnrtqdn3a01" path="res://Scripts/ghost_dialogue.gd" id="1_2icm1"]
+[ext_resource type="Theme" uid="uid://duly2ddlmljk" path="res://Assets/Kurland_Font_0_46/TrueType (.ttf)/Font2D.tres" id="2_ds08e"]
 
 [sub_resource type="CanvasItemMaterial" id="CanvasItemMaterial_2icm1"]
 
@@ -38,10 +39,12 @@ theme = SubResource("Theme_ciryo")
 
 [node name="SpeakerLabel" type="Label" parent="Control/Panel/VBoxContainer" unique_id=1922032337]
 layout_mode = 2
+theme = ExtResource("2_ds08e")
 theme_override_font_sizes/font_size = 30
 text = "Lily:"
 
 [node name="HintLabel" type="Label" parent="Control/Panel/VBoxContainer" unique_id=855817852]
 layout_mode = 2
+theme = ExtResource("2_ds08e")
 theme_override_font_sizes/font_size = 25
 text = "The puzzle has something to do with the number of objects in the room."
