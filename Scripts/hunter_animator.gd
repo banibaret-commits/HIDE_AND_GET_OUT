@@ -8,6 +8,16 @@ const ANIM_WALK = "Walking"
 const ANIM_CHASE = "Running"
 const ANIM_ATTACK = "StealthAssassination"
 
+
+func _ready() -> void:
+	if anim_player == null and get_parent() != null:
+		anim_player = get_parent().find_child(
+			"AnimationPlayer",
+			true,
+			false
+		) as AnimationPlayer
+
+
 func play_idle() -> void:
 	_play_if_not_playing(ANIM_IDLE)
 

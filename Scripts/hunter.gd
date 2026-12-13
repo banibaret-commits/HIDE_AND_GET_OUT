@@ -20,6 +20,8 @@ enum State {
 @export var current_state: State = State.IDLE
 @export var hunt_started: bool = false
 
+var hunt_stopped: bool = false
+
 
 # --------------------------------------------------
 # TEST CONFIGURATION
@@ -40,7 +42,7 @@ enum State {
 @export var sight_range: float = 12.0
 @export var field_of_view: float = 140.0
 @export var eye_height: float = 1.2
-@export var player_eye_height: float = 1.0
+@export var player_eye_height: float = 0.45
 
 
 # --------------------------------------------------
@@ -146,9 +148,12 @@ var nav_agent: NavigationAgent3D
 func _ready() -> void:
 
 	add_to_group("hunters")
+	_fit_hunter_model()
+	_add_visibility_light()
 
 	current_state = State.IDLE
 	start_timer = auto_start_delay
+	hunt_stopped = false
 
 	nav_agent = get_node_or_null("NavigationAgent3D") as NavigationAgent3D
 	if nav_agent == null:
@@ -156,8 +161,10 @@ func _ready() -> void:
 		nav_agent.name = "NavigationAgent3D"
 		add_child(nav_agent)
 
-	nav_agent.path_desired_distance = 1.0
-	nav_agent.target_desired_distance = 0.5
+	nav_agent.path_desired_distance = 0.25
+	nav_agent.target_desired_distance = 0.35
+	nav_agent.path_max_distance = 1.5
+	nav_agent.radius = 0.35
 
 	# Only create the Game Over HUD for the attack test.
 	if enable_attack:
@@ -177,15 +184,6 @@ func _ready() -> void:
 					_on_animation_finished
 				)
 
-	if waypoints.is_empty():
-		push_warning("No patrol waypoints assigned!")
-
-	if player == null and enable_player_detection:
-		push_warning("Player is not assigned!")
-
-	if safe_zone == null and enable_safe_zone:
-		push_warning("Safe Zone is not assigned!")
-
 	if safe_zone != null and enable_safe_zone:
 
 		safe_zone.monitoring = true
@@ -202,6 +200,44 @@ func _ready() -> void:
 
 	while map_rid.is_valid() and NavigationServer3D.map_get_iteration_id(map_rid) == 0:
 		await get_tree().physics_frame
+	if not map_rid.is_valid():
+		push_error("Hunter has no navigation map; it cannot patrol or chase.")
+
+
+func _fit_hunter_model() -> void:
+	var model := get_node_or_null("HunterModel") as Node3D
+	if model == null:
+		return
+
+	var model_bounds := AABB()
+	var has_bounds := false
+	for node in model.find_children("*", "VisualInstance3D", true, false):
+		var visual := node as VisualInstance3D
+		var visual_to_model := model.global_transform.affine_inverse() * visual.global_transform
+		var visual_bounds := visual.get_aabb() * visual_to_model
+		if visual_bounds.size.y <= 0.001:
+			continue
+		model_bounds = visual_bounds if not has_bounds else model_bounds.merge(visual_bounds)
+		has_bounds = true
+
+	if not has_bounds:
+		push_error("HunterModel has no visible mesh bounds to fit.")
+		return
+
+	var normalized_scale := 1.85 / model_bounds.size.y
+	model.scale = Vector3.ONE * normalized_scale
+	model.position.y = -model_bounds.position.y * normalized_scale
+
+
+func _add_visibility_light() -> void:
+	var hunter_light := OmniLight3D.new()
+	hunter_light.name = "HunterVisibilityLight"
+	hunter_light.position.y = 1.25
+	hunter_light.light_color = Color(1.0, 0.78, 0.62)
+	hunter_light.light_energy = 1.5
+	hunter_light.omni_range = 9.0
+	hunter_light.shadow_enabled = false
+	add_child(hunter_light)
 
 
 # --------------------------------------------------
@@ -266,6 +302,13 @@ func configure_for_game(
 	if waypoints.is_empty():
 		waypoints = patrol_points
 
+	if player == null:
+		push_warning("Hunter was configured without a player.")
+	if safe_zone == null:
+		push_warning("Hunter was configured without a safe zone.")
+	if waypoints.is_empty():
+		push_warning("Hunter was configured without patrol waypoints.")
+
 	if safe_zone != null:
 		safe_zone.monitoring = true
 		if player is PhysicsBody3D:
@@ -281,11 +324,11 @@ func _physics_process(delta: float) -> void:
 	if not is_on_floor():
 		velocity.y -= gravity * delta
 
-	if not hunt_started and auto_start_delay > 0.0:
+	if not hunt_started and not hunt_stopped:
 		start_timer -= delta
 
 		if start_timer <= 0.0:
-			hunt_started = true
+			start_hunt()
 
 	match current_state:
 
@@ -362,7 +405,7 @@ func handle_walking_state(delta: float) -> void:
 		chase_update_timer = 0.0
 		last_chase_target_position = player.global_position
 
-		nav_agent.target_position = player.global_position
+		_set_navigation_target(player.global_position)
 
 		return
 
@@ -499,7 +542,7 @@ func handle_chasing_state(delta: float) -> void:
 
 		if player_moved_distance >= chase_target_threshold:
 
-			nav_agent.target_position = player.global_position
+			_set_navigation_target(player.global_position)
 			last_chase_target_position = player.global_position
 
 		chase_update_timer = chase_update_interval
@@ -586,6 +629,10 @@ func start_attack() -> void:
 
 func handle_attacking_state(delta: float) -> void:
 
+	if enable_safe_zone and is_player_in_safe_zone():
+		return_to_patrol()
+		return
+
 	velocity.x = 0.0
 	velocity.z = 0.0
 
@@ -609,6 +656,10 @@ func _on_animation_finished(anim_name: StringName) -> void:
 func finish_attack() -> void:
 
 	if current_state != State.ATTACKING:
+		return
+
+	if enable_safe_zone and is_player_in_safe_zone():
+		return_to_patrol()
 		return
 
 	current_state = State.END
@@ -754,14 +805,10 @@ func is_player_in_safe_zone() -> bool:
 	var local_center := zone_shape.to_local(body_shape.global_position)
 	var zone_box := zone_shape.shape as BoxShape3D
 	var zone_extents := zone_box.size * 0.5
-	var available_extents := zone_extents - body_extents
 	return (
-		available_extents.x >= 0.0
-		and available_extents.y >= 0.0
-		and available_extents.z >= 0.0
-		and absf(local_center.x) <= available_extents.x
-		and absf(local_center.y) <= available_extents.y
-		and absf(local_center.z) <= available_extents.z
+		absf(local_center.x) <= zone_extents.x + body_extents.x
+		and absf(local_center.y) <= zone_extents.y + body_extents.y
+		and absf(local_center.z) <= zone_extents.z + body_extents.z
 	)
 
 
@@ -811,7 +858,21 @@ func set_next_waypoint() -> void:
 		return
 
 	target_position = next_waypoint.global_position
-	nav_agent.target_position = target_position
+	_set_navigation_target(target_position)
+
+
+func _set_navigation_target(world_target: Vector3) -> void:
+	var map_rid := nav_agent.get_navigation_map()
+	if not map_rid.is_valid():
+		push_error("Hunter cannot set a target without a navigation map.")
+		return
+
+	var ground_target := world_target
+	ground_target.y = global_position.y
+	nav_agent.target_position = NavigationServer3D.map_get_closest_point(
+		map_rid,
+		ground_target
+	)
 
 
 # ==================================================
@@ -821,8 +882,10 @@ func set_next_waypoint() -> void:
 func stop_hunt() -> void:
 
 	hunt_started = false
+	hunt_stopped = true
 	current_state = State.IDLE
 	is_waiting = false
+	start_timer = 0.0
 
 	velocity.x = 0.0
 	velocity.z = 0.0
@@ -837,7 +900,9 @@ func stop_hunt() -> void:
 
 func start_hunt() -> void:
 
+	hunt_stopped = false
 	hunt_started = true
+	start_timer = 0.0
 
 	if current_state == State.IDLE:
 
