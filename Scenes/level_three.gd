@@ -126,7 +126,7 @@ func _ready() -> void:
 		lily = get_node_or_null("Ghost_Lily") as CharacterBody3D
 
 	if hunter == null:
-		hunter = get_node_or_null("Hunter") as CharacterBody3D
+		hunter = get_node_or_null("Floor_1/Hunter/AuxScene") as CharacterBody3D
 
 	if dialogue == null:
 		dialogue = get_node_or_null("GhostDialogue") as CanvasLayer
@@ -156,6 +156,17 @@ func _ready() -> void:
 		push_error("Lily needs a NavigationAgent3D child.")
 		return
 
+	await get_tree().physics_frame
+	var navigation_map := navigation_agent.get_navigation_map()
+	while (
+		navigation_map.is_valid()
+		and NavigationServer3D.map_get_iteration_id(navigation_map) == 0
+	):
+		await get_tree().physics_frame
+	if not navigation_map.is_valid():
+		push_error("Level Three needs a ready navigation map for the Hunter.")
+		return
+
 	# Initialize Hunter patrol.
 	_setup_hunter()
 
@@ -183,9 +194,15 @@ func _setup_hunter() -> void:
 
 	hunter_patrol_center = hunter.global_position
 
-	# Find the existing HunterAnimator node.
-	hunter_animator = hunter.find_child("HunterAnimator", true, false)
+	if hunter.has_method("configure_for_game"):
+		var patrol_points: Array[Marker3D] = []
+		for waypoint in $Floor_1/Waypoints.get_children():
+			if waypoint is Marker3D:
+				patrol_points.append(waypoint as Marker3D)
+		hunter.call("configure_for_game", player, null, patrol_points)
+		return
 
+	hunter_animator = hunter.get_parent().find_child("HunterAnimator", true, false)
 	# Start patrolling.
 	_choose_hunter_patrol_target()
 
@@ -217,16 +234,18 @@ func _update_hunter_patrol(delta: float) -> void:
 		_choose_hunter_patrol_target()
 		return
 
-	# Check whether the Hunter reached its destination.
-	if not hunter_navigation_agent.is_navigation_finished():
-		var distance_to_target := _xz_distance(
-			hunter.global_position,
-			hunter_navigation_agent.target_position
-		)
+	var distance_to_target := _xz_distance(
+		hunter.global_position,
+		hunter_navigation_agent.target_position
+	)
+	if distance_to_target <= hunter_arrival_distance:
+		_finish_hunter_patrol_target()
+		return
 
-		if distance_to_target <= hunter_arrival_distance:
-			_finish_hunter_patrol_target()
-			return
+	if hunter_navigation_agent.is_navigation_finished():
+		hunter_has_target = false
+		_choose_hunter_patrol_target()
+		return
 
 	# Move toward the next navigation point.
 	var next_position := hunter_navigation_agent.get_next_path_position()
@@ -266,7 +285,15 @@ func _choose_hunter_patrol_target() -> void:
 		sin(angle) * radius
 	)
 
-	hunter_navigation_agent.target_position = patrol_point
+	var navigation_map := hunter_navigation_agent.get_navigation_map()
+	if not navigation_map.is_valid():
+		push_error("Hunter cannot patrol without a navigation map.")
+		hunter_has_target = false
+		return
+	hunter_navigation_agent.target_position = NavigationServer3D.map_get_closest_point(
+		navigation_map,
+		patrol_point
+	)
 	hunter_has_target = true
 
 
@@ -309,7 +336,8 @@ func _physics_process(delta: float) -> void:
 		return
 
 	_update_lily()
-	_update_hunter_patrol(delta)
+	if hunter != null and not hunter.has_method("configure_for_game"):
+		_update_hunter_patrol(delta)
 
 
 # --------------------------------------------------
