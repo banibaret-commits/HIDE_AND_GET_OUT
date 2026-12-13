@@ -1,45 +1,193 @@
 [gd_scene format=3 uid="uid://cthx8mhjygri8"]
 
 [ext_resource type="PackedScene" uid="uid://ctkvujdfecatk" path="res://Scenes/player.tscn" id="1_player"]
-[ext_resource type="PackedScene" path="res://Scenes/hunter.scn" id="2_hriis"]
+[ext_resource type="Script" uid="uid://ec8ypubwdysm" path="res://Scenes/escaped.gd" id="2_script"]
 
-[sub_resource type="ProceduralSkyMaterial" id="ProceduralSkyMaterial_v3y8i"]
-sky_horizon_color = Color(0.66224277, 0.6717428, 0.6867428, 1)
-ground_horizon_color = Color(0.66224277, 0.6717428, 0.6867428, 1)
+[sub_resource type="ProceduralSkyMaterial" id="SkyMaterial"]
+sky_horizon_color = Color(0.12, 0.16, 0.19, 1)
+ground_horizon_color = Color(0.08, 0.1, 0.08, 1)
 
-[sub_resource type="Sky" id="Sky_tstsk"]
-sky_material = SubResource("ProceduralSkyMaterial_v3y8i")
+[sub_resource type="Sky" id="Sky"]
+sky_material = SubResource("SkyMaterial")
 
-[sub_resource type="Environment" id="Environment_hriis"]
+[sub_resource type="Environment" id="Environment"]
 background_mode = 2
-sky = SubResource("Sky_tstsk")
+sky = SubResource("Sky")
+ambient_light_source = 3
+ambient_light_color = Color(0.2, 0.25, 0.2, 1)
+ambient_light_energy = 0.5
 glow_enabled = true
 
-[sub_resource type="PlaneMesh" id="PlaneMesh_6qinh"]
-size = Vector2(20, 30)
+[sub_resource type="StandardMaterial3D" id="GrassMaterial"]
+albedo_color = Color(0.09, 0.16, 0.09, 1)
 
-[sub_resource type="BoxShape3D" id="BoxShape3D_fdhi1"]
-size = Vector3(20, 0.001, 30)
+[sub_resource type="PlaneMesh" id="GroundMesh"]
+size = Vector2(45, 55)
 
-[node name="ESCAPED" type="Node3D" unique_id=1824836124]
+[sub_resource type="BoxShape3D" id="GroundShape"]
+size = Vector3(45, 0.2, 55)
 
-[node name="WorldEnvironment" type="WorldEnvironment" parent="." unique_id=1411911528]
-environment = SubResource("Environment_hriis")
+[sub_resource type="StandardMaterial3D" id="TrunkMaterial"]
+albedo_color = Color(0.19, 0.1, 0.055, 1)
 
-[node name="DirectionalLight3D" type="DirectionalLight3D" parent="." unique_id=1446188851]
-transform = Transform3D(-0.8660254, -0.43301278, 0.25, 0, 0.49999997, 0.86602545, -0.50000006, 0.75, -0.43301266, 0, 0, 0)
+[sub_resource type="CylinderMesh" id="TrunkMesh"]
+top_radius = 0.18
+bottom_radius = 0.3
+height = 3.5
+radial_segments = 8
+
+[sub_resource type="StandardMaterial3D" id="LeavesMaterial"]
+albedo_color = Color(0.035, 0.12, 0.055, 1)
+
+[sub_resource type="SphereMesh" id="LeavesMesh"]
+radius = 1.5
+height = 3.0
+
+[sub_resource type="StandardMaterial3D" id="SignMaterial"]
+albedo_color = Color(0.16, 0.075, 0.035, 1)
+
+[sub_resource type="BoxMesh" id="SignMesh"]
+size = Vector3(5.8, 3, 0.25)
+
+[sub_resource type="StandardMaterial3D" id="PostMaterial"]
+albedo_color = Color(0.12, 0.055, 0.025, 1)
+
+[sub_resource type="CylinderMesh" id="PostMesh"]
+top_radius = 0.12
+bottom_radius = 0.16
+height = 3.2
+radial_segments = 8
+
+[node name="ESCAPED" type="Node3D" unique_id=1052004327]
+script = ExtResource("2_script")
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="." unique_id=988096192]
+environment = SubResource("Environment")
+
+[node name="DirectionalLight3D" type="DirectionalLight3D" parent="." unique_id=1715313623]
+transform = Transform3D(0.8660254, 0.37157243, -0.33456528, 0, 0.66913056, 0.74314487, 0.5, -0.64358234, 0.57948405, 0, 0, 0)
+light_energy = 0.45
 shadow_enabled = true
 
-[node name="Floor" type="MeshInstance3D" parent="." unique_id=1223411437]
-mesh = SubResource("PlaneMesh_6qinh")
+[node name="MoonLight" type="DirectionalLight3D" parent="." unique_id=349775612]
+transform = Transform3D(-0.81915206, -0.24240388, 0.5198368, 0, 0.90630776, 0.42261827, -0.57357645, 0.34618863, -0.74240386, 0, 0, 0)
+light_color = Color(0.48, 0.57, 0.75, 1)
+light_energy = 0.3
 
-[node name="StaticBody3D" type="StaticBody3D" parent="Floor" unique_id=354825325]
+[node name="Ground" type="MeshInstance3D" parent="." unique_id=27208731]
+material_override = SubResource("GrassMaterial")
+mesh = SubResource("GroundMesh")
 
-[node name="CollisionShape3D" type="CollisionShape3D" parent="Floor/StaticBody3D" unique_id=2092552069]
-shape = SubResource("BoxShape3D_fdhi1")
+[node name="GroundBody" type="StaticBody3D" parent="Ground" unique_id=754755937]
 
-[node name="Player" parent="." unique_id=925263608 instance=ExtResource("1_player")]
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Ground/GroundBody" unique_id=1065761861]
+shape = SubResource("GroundShape")
+
+[node name="Forest" type="Node3D" parent="." unique_id=440915860]
+
+[node name="Tree1" type="Node3D" parent="Forest" unique_id=812533384]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -8, 0, -8)
+
+[node name="Trunk" type="MeshInstance3D" parent="Forest/Tree1" unique_id=456988004]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
+material_override = SubResource("TrunkMaterial")
+mesh = SubResource("TrunkMesh")
+
+[node name="Leaves" type="MeshInstance3D" parent="Forest/Tree1" unique_id=959512239]
+transform = Transform3D(1.2, 0, 0, 0, 1.5, 0, 0, 0, 1.2, 0, 3.8, 0)
+material_override = SubResource("LeavesMaterial")
+mesh = SubResource("LeavesMesh")
+
+[node name="Tree2" type="Node3D" parent="Forest" unique_id=396163434]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 8, 0, -10)
+
+[node name="Trunk" type="MeshInstance3D" parent="Forest/Tree2" unique_id=375325296]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
+material_override = SubResource("TrunkMaterial")
+mesh = SubResource("TrunkMesh")
+
+[node name="Leaves" type="MeshInstance3D" parent="Forest/Tree2" unique_id=1180556635]
+transform = Transform3D(1.2, 0, 0, 0, 1.5, 0, 0, 0, 1.2, 0, 3.8, 0)
+material_override = SubResource("LeavesMaterial")
+mesh = SubResource("LeavesMesh")
+
+[node name="Tree3" type="Node3D" parent="Forest" unique_id=141147975]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -11, 0, 3)
+
+[node name="Trunk" type="MeshInstance3D" parent="Forest/Tree3" unique_id=454874454]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
+material_override = SubResource("TrunkMaterial")
+mesh = SubResource("TrunkMesh")
+
+[node name="Leaves" type="MeshInstance3D" parent="Forest/Tree3" unique_id=1362291910]
+transform = Transform3D(1.2, 0, 0, 0, 1.5, 0, 0, 0, 1.2, 0, 3.8, 0)
+material_override = SubResource("LeavesMaterial")
+mesh = SubResource("LeavesMesh")
+
+[node name="Tree4" type="Node3D" parent="Forest" unique_id=1232230455]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 11, 0, 5)
+
+[node name="Trunk" type="MeshInstance3D" parent="Forest/Tree4" unique_id=1342610256]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
+material_override = SubResource("TrunkMaterial")
+mesh = SubResource("TrunkMesh")
+
+[node name="Leaves" type="MeshInstance3D" parent="Forest/Tree4" unique_id=1493432023]
+transform = Transform3D(1.2, 0, 0, 0, 1.5, 0, 0, 0, 1.2, 0, 3.8, 0)
+material_override = SubResource("LeavesMaterial")
+mesh = SubResource("LeavesMesh")
+
+[node name="Tree5" type="Node3D" parent="Forest" unique_id=1593052874]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -7, 0, 13)
+
+[node name="Trunk" type="MeshInstance3D" parent="Forest/Tree5" unique_id=925326396]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
+material_override = SubResource("TrunkMaterial")
+mesh = SubResource("TrunkMesh")
+
+[node name="Leaves" type="MeshInstance3D" parent="Forest/Tree5" unique_id=1315981324]
+transform = Transform3D(1.2, 0, 0, 0, 1.5, 0, 0, 0, 1.2, 0, 3.8, 0)
+material_override = SubResource("LeavesMaterial")
+mesh = SubResource("LeavesMesh")
+
+[node name="Tree6" type="Node3D" parent="Forest" unique_id=805857873]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 7, 0, 15)
+
+[node name="Trunk" type="MeshInstance3D" parent="Forest/Tree6" unique_id=245012923]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
+material_override = SubResource("TrunkMaterial")
+mesh = SubResource("TrunkMesh")
+
+[node name="Leaves" type="MeshInstance3D" parent="Forest/Tree6" unique_id=1142022819]
+transform = Transform3D(1.2, 0, 0, 0, 1.5, 0, 0, 0, 1.2, 0, 3.8, 0)
+material_override = SubResource("LeavesMaterial")
+mesh = SubResource("LeavesMesh")
+
+[node name="WelcomeSign" type="Node3D" parent="." unique_id=1271916245]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.2, -6)
+
+[node name="Board" type="MeshInstance3D" parent="WelcomeSign" unique_id=389829139]
+material_override = SubResource("SignMaterial")
+mesh = SubResource("SignMesh")
+
+[node name="LeftPost" type="MeshInstance3D" parent="WelcomeSign" unique_id=274586722]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.35, -1.5, 0)
+material_override = SubResource("PostMaterial")
+mesh = SubResource("PostMesh")
+
+[node name="RightPost" type="MeshInstance3D" parent="WelcomeSign" unique_id=1751024464]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.35, -1.5, 0)
+material_override = SubResource("PostMaterial")
+mesh = SubResource("PostMesh")
+
+[node name="Message" type="Label3D" parent="WelcomeSign" unique_id=1179416594]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0.16545963)
+pixel_size = 0.008
+billboard = 1
+modulate = Color(1, 0.88, 0.65, 1)
+outline_modulate = Color(0.015, 0.01, 0.005, 1)
+font_size = 42
+line_spacing = 1.2
+
+[node name="Player" parent="." unique_id=1221773448 instance=ExtResource("1_player")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.05, 0)
-
-[node name="Hunter" parent="." unique_id=1151626801 instance=ExtResource("2_hriis")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.1111388, 1.0147384, 8.143862)
