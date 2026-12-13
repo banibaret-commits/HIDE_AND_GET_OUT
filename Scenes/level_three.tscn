@@ -7,11 +7,13 @@
 [ext_resource type="PackedScene" uid="uid://chk371paiqxd2" path="res://Scenes/ghost_dialogue.tscn" id="5_h1s7m"]
 [ext_resource type="PackedScene" uid="uid://bp7724kyc27wi" path="res://Assets/Level_one/door/scene.gltf" id="6_h1s7m"]
 [ext_resource type="AudioStream" uid="uid://bjtjatvuotw3e" path="res://Assets/Horror SFX Volume 1 - Drones 1 OGG/Horror Pack 1/Drones/horror_01_drone_05.ogg" id="7_audio"]
+[ext_resource type="PackedScene" uid="uid://dmdy8355q7da5" path="res://Scenes/hunter.tscn" id="8_nljgw"]
 
-[node name="level_three" type="Node3D" unique_id=837423816 node_paths=PackedStringArray("player", "lily", "dialogue", "door")]
+[node name="level_three" type="Node3D" unique_id=837423816 node_paths=PackedStringArray("player", "lily", "hunter", "dialogue", "door")]
 script = ExtResource("1_300rn")
 player = NodePath("Player")
 lily = NodePath("Ghost_Lily")
+hunter = NodePath("Hunter")
 dialogue = NodePath("GhostDialogue")
 door = NodePath("Sketchfab_Scene")
 
@@ -22,9 +24,10 @@ autoplay = true
 parameters/looping = true
 
 [node name="Floor_1" parent="." unique_id=2990764 instance=ExtResource("1_gwi7b")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.017355919, 0, -0.003106594)
 
 [node name="Player" parent="." unique_id=810453740 instance=ExtResource("2_rm1v0")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4.8525834, 0.000500679, -6.14971)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4.8525834, 0.000500679, -6.682734)
 
 [node name="Ghost_Lily" parent="." unique_id=1907053835 instance=ExtResource("3_rm1v0")]
 transform = Transform3D(0.009999993, 0, 1.1327228e-05, 0, 0.01, 0, -1.1327228e-05, 0, 0.009999993, 5.216584, 0.85604405, -10.83975)
@@ -33,3 +36,6 @@ transform = Transform3D(0.009999993, 0, 1.1327228e-05, 0, 0.01, 0, -1.1327228e-0
 
 [node name="Sketchfab_Scene" parent="." unique_id=1370934037 instance=ExtResource("6_h1s7m")]
 transform = Transform3D(0.011, 0, 0, 0, 0.01, 0, 0, 0, 0.01, 2.2526178, 2.3593261, -14.631146)
+
+[node name="Hunter" parent="." unique_id=1801164652 instance=ExtResource("8_nljgw")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -5.7344255, 1.1051754, 2.1144595)
