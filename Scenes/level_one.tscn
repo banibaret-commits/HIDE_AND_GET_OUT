@@ -179,7 +179,7 @@ roughness = 0.88
 size = Vector3(5.2, 2, 0.12)
 
 [sub_resource type="CapsuleShape3D" id="LevelOneHunterShape"]
-radius = 0.42
+radius = 0.32
 height = 1.9
 
 [node name="Level_One" type="Node3D" unique_id=1433939789]
@@ -309,7 +309,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 8.402198, -0.0033414364, 0)
 shape = SubResource("BoxShape3D_tgw3l")
 
 [node name="Player" parent="." unique_id=810453740 instance=ExtResource("3_ik1yt")]
-transform = Transform3D(-0.8, 0, 0, 0, 0.8, 0, 0, 0, -0.8, -6.3125525, 1.2425041, 10.528044)
+transform = Transform3D(-0.8, 0, 0, 0, 0.8, 0, 0, 0, -0.8, -6.3125525, 0.12, 10.528044)
 
 [node name="Ghost_Lily" parent="." instance=ExtResource("13_lily")]
 transform = Transform3D(0.08, 0, 0, 0, 0.08, 0, 0, 0, 0.08, -5.1, 0.8, 12.3)
@@ -347,7 +347,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4, 1, 15)
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -9, 1, 15)
 
 [node name="Hunter" type="CharacterBody3D" parent="." unique_id=310612750 node_paths=PackedStringArray("animator")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -8, 1, 11)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -8, 0, 11)
 script = ExtResource("9_hunter")
 enable_attack = true
 sight_range = 10.0
@@ -359,6 +359,7 @@ auto_start_delay = 4.0
 animator = NodePath("HunterAnimator")
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="Hunter" unique_id=168284859]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.95, 0)
 shape = SubResource("LevelOneHunterShape")
 
 [node name="HunterAnimator" type="Node" parent="Hunter" unique_id=1084266084 node_paths=PackedStringArray("anim_player")]

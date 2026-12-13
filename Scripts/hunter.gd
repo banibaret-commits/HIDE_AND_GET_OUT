@@ -158,8 +158,10 @@ func _ready() -> void:
 		nav_agent.name = "NavigationAgent3D"
 		add_child(nav_agent)
 
-	nav_agent.path_desired_distance = 1.0
-	nav_agent.target_desired_distance = 0.5
+	nav_agent.path_desired_distance = 0.25
+	nav_agent.target_desired_distance = 0.35
+	nav_agent.path_max_distance = 1.5
+	nav_agent.radius = 0.35
 
 	# Only create the Game Over HUD for the attack test.
 	if enable_attack:
@@ -195,12 +197,13 @@ func _ready() -> void:
 
 	while map_rid.is_valid() and NavigationServer3D.map_get_iteration_id(map_rid) == 0:
 		await get_tree().physics_frame
+	if not map_rid.is_valid():
+		push_error("Hunter has no navigation map; it cannot patrol or chase.")
 
 
 func _fit_hunter_model() -> void:
 	var model := get_node_or_null("HunterModel") as Node3D
 	if model == null:
-		push_error("Hunter needs a HunterModel child.")
 		return
 
 	var model_bounds := AABB()
@@ -408,7 +411,7 @@ func handle_walking_state(delta: float) -> void:
 		chase_update_timer = 0.0
 		last_chase_target_position = player.global_position
 
-		nav_agent.target_position = player.global_position
+		_set_navigation_target(player.global_position)
 
 		return
 
@@ -545,7 +548,7 @@ func handle_chasing_state(delta: float) -> void:
 
 		if player_moved_distance >= chase_target_threshold:
 
-			nav_agent.target_position = player.global_position
+			_set_navigation_target(player.global_position)
 			last_chase_target_position = player.global_position
 
 		chase_update_timer = chase_update_interval
@@ -861,7 +864,21 @@ func set_next_waypoint() -> void:
 		return
 
 	target_position = next_waypoint.global_position
-	nav_agent.target_position = target_position
+	_set_navigation_target(target_position)
+
+
+func _set_navigation_target(world_target: Vector3) -> void:
+	var map_rid := nav_agent.get_navigation_map()
+	if not map_rid.is_valid():
+		push_error("Hunter cannot set a target without a navigation map.")
+		return
+
+	var ground_target := world_target
+	ground_target.y = global_position.y
+	nav_agent.target_position = NavigationServer3D.map_get_closest_point(
+		map_rid,
+		ground_target
+	)
 
 
 # ==================================================

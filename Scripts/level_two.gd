@@ -40,6 +40,7 @@ var ambient_player: AudioStreamPlayer
 var warning_player: AudioStreamPlayer
 var hud: CanvasLayer
 var status_label: Label
+var hunter_indicator_label: Label
 var prompt_label: Label
 var dialogue_label: Label
 var instructions_label: Label
@@ -142,6 +143,7 @@ func _process(delta: float) -> void:
 		if dialogue_timer <= 0.0:
 			is_talking = false
 			dialogue_label.hide()
+	_update_hunter_indicator()
 
 
 func _physics_process(_delta: float) -> void:
@@ -184,12 +186,25 @@ func _build_hud() -> void:
 	status_label.add_theme_color_override("font_color", Color.WHITE)
 	hud.add_child(status_label)
 
+	hunter_indicator_label = Label.new()
+	hunter_indicator_label.set_anchors_preset(Control.PRESET_CENTER_TOP)
+	hunter_indicator_label.position = Vector2(-350, 210)
+	hunter_indicator_label.size = Vector2(700, 36)
+	hunter_indicator_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	hunter_indicator_label.add_theme_font_size_override("font_size", 20)
+	hunter_indicator_label.add_theme_color_override("font_color", Color(1.0, 0.35, 0.25))
+	hunter_indicator_label.add_theme_color_override("font_shadow_color", Color(0.0, 0.0, 0.0, 0.95))
+	hunter_indicator_label.add_theme_constant_override("shadow_offset_x", 2)
+	hunter_indicator_label.add_theme_constant_override("shadow_offset_y", 2)
+	hunter_indicator_label.hide()
+	hud.add_child(hunter_indicator_label)
+
 	instructions_label = Label.new()
 	instructions_label.text = (
 		"OBJECTIVE\n"
 		+ "1. Read the four-line clue beside the entrance door from top to bottom.\n"
 		+ "2. Count the hooks, mirror, cuts, then knots; enter those four counts at the exit.\n"
-		+ "3. The hunter starts patrolling after 2.5 seconds; hide in the glowing green zone if he spots you."
+		+ "3. The Hunter starts outside and enters after 2.5 seconds. Follow the HUNTER marker; Lily warns when he is near. Hide in the glowing green zone if spotted."
 	)
 	instructions_label.position = Vector2(24, 18)
 	instructions_label.size = Vector2(1080, 106)
@@ -545,3 +560,34 @@ func _refresh_prompt() -> void:
 
 func _xz_distance(first: Vector3, second: Vector3) -> float:
 	return Vector2(first.x - second.x, first.z - second.z).length()
+
+
+func _update_hunter_indicator() -> void:
+	if not bool(hunter.get("hunt_started")):
+		hunter_indicator_label.hide()
+		return
+
+	var distance := _xz_distance(player.global_position, hunter.global_position)
+	if distance > 32.0:
+		hunter_indicator_label.hide()
+		return
+
+	var camera := player.get_node_or_null("Head/SpringArm3D/Camera3D") as Camera3D
+	if camera == null:
+		push_error("Player camera is missing; Hunter direction cannot be shown.")
+		return
+
+	var local_direction := (
+		camera.global_transform.basis.inverse()
+		* (hunter.global_position - camera.global_position)
+	)
+	var direction_text := "AHEAD"
+	if local_direction.z > 0.0:
+		direction_text = "BEHIND"
+		if absf(local_direction.x) > absf(local_direction.z) * 0.45:
+			direction_text += " RIGHT" if local_direction.x > 0.0 else " LEFT"
+	elif absf(local_direction.x) > absf(local_direction.z) * 0.45:
+		direction_text = "RIGHT" if local_direction.x > 0.0 else "LEFT"
+
+	hunter_indicator_label.text = "HUNTER %.0fm - %s" % [distance, direction_text]
+	hunter_indicator_label.show()
