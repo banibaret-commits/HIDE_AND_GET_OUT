@@ -144,11 +144,6 @@ func _ready() -> void:
 
 	hunter.set("waypoints", patrol_points)
 	hunter.call("configure_for_game", player, safe_zones[0], patrol_points)
-	if hunter.has_method("start_hunt"):
-		hunter.call("start_hunt")
-	else:
-		push_error("The Hunter controller needs a start_hunt() method.")
-		return
 	lily.global_position = _lily_follow_position()
 	status_label.text = "Find the wall clue, then enter its code at the exit. Stay out of the Hunter's sight."
 	_refresh_prompt()
@@ -279,7 +274,7 @@ func _build_hud() -> void:
 		"OBJECTIVE\n"
 		+ "1. Find the wall sign marked LOST.\n"
 		+ "2. Count L, O, S, then T in its sentence (ignore case); enter the four counts at the exit.\n"
-		+ "3. Follow the HUNTER direction marker through walls. Lily warns when he is near; hide in the glowing green zone if spotted."
+		+ "3. You have 8 seconds before the Hunter starts. Follow the HUNTER marker; hide in the green zone if Lily warns you."
 	)
 	instructions_label.position = Vector2(24, 18)
 	instructions_label.size = Vector2(1080, 106)

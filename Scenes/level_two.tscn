@@ -10,18 +10,18 @@
 [ext_resource type="PackedScene" uid="uid://e8hfcj4ag5ra" path="res://Assets/street_lamp/street_lamp_02_1k.gltf" id="8_streetlamp"]
 [ext_resource type="PackedScene" uid="uid://quhfg8f7fwfx" path="res://Scenes/hunter.scn" id="11_hunter_model"]
 [ext_resource type="Script" uid="uid://8qpku0k3sa4e" path="res://Scripts/hunter_animator.gd" id="12_hunter_animator"]
-[ext_resource type="Texture2D" uid="uid://vqfjgj3rfvev" path="res://Assets/Sky/rogland_clear_night_1k.hdr" id="13_night_sky"]
 
-[sub_resource type="PanoramaSkyMaterial" id="SkyMaterial"]
-panorama = ExtResource("13_night_sky")
-energy_multiplier = 0.7
+[sub_resource type="ProceduralSkyMaterial" id="ProceduralSkyMaterial_level_two"]
+sky_horizon_color = Color(0.66224277, 0.6717428, 0.6867428, 1)
+ground_horizon_color = Color(0.66224277, 0.6717428, 0.6867428, 1)
 
-[sub_resource type="Sky" id="Sky"]
-sky_material = SubResource("SkyMaterial")
+[sub_resource type="Sky" id="Sky_level_two"]
+sky_material = SubResource("ProceduralSkyMaterial_level_two")
 
 [sub_resource type="Environment" id="Environment"]
 background_mode = 2
-sky = SubResource("Sky")
+sky = SubResource("Sky_level_two")
+glow_enabled = true
 ambient_light_source = 2
 ambient_light_color = Color(0.48, 0.52, 0.65, 1)
 ambient_light_energy = 0.42
@@ -390,13 +390,13 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 12.3, 0, 1.5)
 script = ExtResource("4_hunter")
 enable_attack = true
 player = NodePath("../Player")
-sight_range = 11.0
-field_of_view = 105.0
+sight_range = 8.0
+field_of_view = 80.0
 safe_zone = NodePath("../SafeZones/SafeZoneA")
-chase_speed = 4.2
-attack_range = 1.35
-walk_speed = 2.1
-auto_start_delay = 2.5
+chase_speed = 2.2
+attack_range = 0.9
+walk_speed = 1.4
+auto_start_delay = 8.0
 animator = NodePath("HunterAnimator")
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="Hunter" unique_id=1229950566]

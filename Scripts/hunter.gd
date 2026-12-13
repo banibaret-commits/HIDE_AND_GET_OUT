@@ -20,6 +20,8 @@ enum State {
 @export var current_state: State = State.IDLE
 @export var hunt_started: bool = false
 
+var hunt_stopped: bool = false
+
 
 # --------------------------------------------------
 # TEST CONFIGURATION
@@ -147,10 +149,11 @@ func _ready() -> void:
 
 	add_to_group("hunters")
 	_fit_hunter_model()
-	_add_visibility_beacon()
+	_add_visibility_light()
 
 	current_state = State.IDLE
 	start_timer = auto_start_delay
+	hunt_stopped = false
 
 	nav_agent = get_node_or_null("NavigationAgent3D") as NavigationAgent3D
 	if nav_agent == null:
@@ -226,24 +229,15 @@ func _fit_hunter_model() -> void:
 	model.position.y = -model_bounds.position.y * normalized_scale
 
 
-func _add_visibility_beacon() -> void:
-	var beacon := MeshInstance3D.new()
-	beacon.name = "HunterVisibilityBeacon"
-	var sphere := SphereMesh.new()
-	sphere.radius = 0.14
-	sphere.height = 0.28
-	beacon.mesh = sphere
-	beacon.position.y = 2.15
-
-	var material := StandardMaterial3D.new()
-	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	material.albedo_color = Color(1.0, 0.08, 0.04)
-	material.emission_enabled = true
-	material.emission = Color(1.0, 0.02, 0.0)
-	material.emission_energy_multiplier = 2.5
-	beacon.material_override = material
-	beacon.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	add_child(beacon)
+func _add_visibility_light() -> void:
+	var hunter_light := OmniLight3D.new()
+	hunter_light.name = "HunterVisibilityLight"
+	hunter_light.position.y = 1.25
+	hunter_light.light_color = Color(1.0, 0.78, 0.62)
+	hunter_light.light_energy = 1.5
+	hunter_light.omni_range = 9.0
+	hunter_light.shadow_enabled = false
+	add_child(hunter_light)
 
 
 # --------------------------------------------------
@@ -330,11 +324,11 @@ func _physics_process(delta: float) -> void:
 	if not is_on_floor():
 		velocity.y -= gravity * delta
 
-	if not hunt_started and auto_start_delay > 0.0:
+	if not hunt_started and not hunt_stopped:
 		start_timer -= delta
 
 		if start_timer <= 0.0:
-			hunt_started = true
+			start_hunt()
 
 	match current_state:
 
@@ -888,8 +882,10 @@ func _set_navigation_target(world_target: Vector3) -> void:
 func stop_hunt() -> void:
 
 	hunt_started = false
+	hunt_stopped = true
 	current_state = State.IDLE
 	is_waiting = false
+	start_timer = 0.0
 
 	velocity.x = 0.0
 	velocity.z = 0.0
@@ -904,7 +900,9 @@ func stop_hunt() -> void:
 
 func start_hunt() -> void:
 
+	hunt_stopped = false
 	hunt_started = true
+	start_timer = 0.0
 
 	if current_state == State.IDLE:
 

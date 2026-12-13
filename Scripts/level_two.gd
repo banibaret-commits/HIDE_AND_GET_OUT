@@ -204,7 +204,7 @@ func _build_hud() -> void:
 		"OBJECTIVE\n"
 		+ "1. Read the four-line clue beside the entrance door from top to bottom.\n"
 		+ "2. Count the hooks, mirror, cuts, then knots; enter those four counts at the exit.\n"
-		+ "3. The Hunter starts outside and enters after 2.5 seconds. Follow the HUNTER marker; Lily warns when he is near. Hide in the glowing green zone if spotted."
+		+ "3. The Hunter starts outside and enters after 8 seconds. Follow the HUNTER marker; hide in the green zone if Lily warns you."
 	)
 	instructions_label.position = Vector2(24, 18)
 	instructions_label.size = Vector2(1080, 106)

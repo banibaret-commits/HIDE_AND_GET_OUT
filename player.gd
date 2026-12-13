@@ -31,10 +31,6 @@ func _ready() -> void:
 	_build_pause_menu()
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 
-const JUMP_VELOCITY = 4.5
-var gravity = ProjectSettings.get_setting("physics/3d/default_gravity")
-var controls_enabled = true
-
 func _unhandled_input(event: InputEvent) -> void:
 	if get_tree().paused:
 		if event.is_action_pressed("ui_cancel"):
@@ -43,7 +39,6 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 
 	if event is InputEventMouseMotion:
-		if not controls_enabled:
 		if not controls_enabled or Input.mouse_mode != Input.MOUSE_MODE_CAPTURED:
 			return
 		rotate_y(-event.relative.x * mouse_sensitivity)
@@ -54,24 +49,9 @@ func _unhandled_input(event: InputEvent) -> void:
 			deg_to_rad(80.0)
 		)
 
-	if event.is_action_pressed("ui_cancel"):
-		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
-
 	if controls_enabled and event is InputEventMouseButton and event.pressed:
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 
-
-	if controls_enabled and Input.is_action_just_pressed("ui_accept") and is_on_floor():
-		velocity.y = JUMP_VELOCITY
-
-	var input_dir = Vector2.ZERO
-	if controls_enabled:
-		input_dir = Input.get_vector(
-			"ui_left",
-			"ui_right",
-			"ui_up",
-			"ui_down"
-		)
 func _physics_process(delta: float) -> void:
 	if get_tree().paused:
 		return
