@@ -5,10 +5,10 @@ const HUNTER_WARNING_DISTANCE := 18.0
 const HUNTER_WARNING_RESET_DISTANCE := 20.0
 const HUNTER_WARNING_REPEAT_SECONDS := 7.0
 const AMBIENT_MUSIC := preload(
-	"res://Assets/Horror SFX Volume 1 - Drones 1 OGG/Horror Pack 1/Drones/horror_01_drone_01.ogg"
+	"res://Assets/Horror SFX Volume 1 - Drones 1 OGG/Horror Pack 1/Drones/horror_01_drone_05.ogg"
 )
 const WARNING_MUSIC := preload(
-	"res://Assets/Horror SFX Volume 1 - Drones 1 OGG/Horror Pack 1/Drones/horror_01_drone_02.ogg"
+	"res://Assets/Horror SFX Volume 1 - Drones 1 OGG/Horror Pack 1/Drones/horror_01_drone_05.ogg"
 )
 
 @onready var player: CharacterBody3D = $Player
