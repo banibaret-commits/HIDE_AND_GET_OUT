@@ -274,7 +274,7 @@ func _build_hud() -> void:
 		"OBJECTIVE\n"
 		+ "1. Find the wall sign marked LOST.\n"
 		+ "2. Count L, O, S, then T in its sentence (ignore case); enter the four counts at the exit.\n"
-		+ "3. You have 8 seconds before the Hunter starts. Follow the HUNTER marker; hide in the green zone if Lily warns you."
+		+ "3. You have 8 seconds before the Hunter starts. Follow the HUNTER marker; hold R to look behind; hide in the green zone if Lily warns you."
 	)
 	instructions_label.position = Vector2(24, 18)
 	instructions_label.size = Vector2(1080, 106)
@@ -286,7 +286,7 @@ func _build_hud() -> void:
 	hud.add_child(instructions_label)
 
 	var controls_label := Label.new()
-	controls_label.text = "WASD / Arrows: move   Mouse: look   Space: jump   E: interact   R: look behind   Click: capture mouse   Esc: pause menu"
+	controls_label.text = "WASD / Arrows: move   Mouse: look   Space: jump   E: interact   Hold R: look behind   Click: capture mouse   Esc: pause menu"
 	controls_label.position = Vector2(24, 176)
 	controls_label.size = Vector2(1200, 30)
 	controls_label.add_theme_font_size_override("font_size", 16)
@@ -839,7 +839,10 @@ func _update_hunter_indicator() -> void:
 	elif absf(local_direction.x) > absf(local_direction.z) * 0.45:
 		direction_text = "RIGHT" if local_direction.x > 0.0 else "LEFT"
 
-	hunter_indicator_label.text = "HUNTER %.0fm - %s" % [distance, direction_text]
+	var look_hint := " - HOLD R TO LOOK" if local_direction.z > 0.0 else ""
+	hunter_indicator_label.text = (
+		"HUNTER %.0fm - %s%s" % [distance, direction_text, look_hint]
+	)
 	hunter_indicator_label.show()
 
 

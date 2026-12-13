@@ -27,7 +27,7 @@ parameters/looping = true
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4.8525834, 0.000500679, -6.104482)
 
 [node name="Ghost_Lily" parent="." unique_id=1907053835 instance=ExtResource("3_rm1v0")]
-transform = Transform3D(0.069999956, 0, 7.92906e-05, 0, 0.07, 0, -7.92906e-05, 0, 0.069999956, 5.216584, 0.18712783, -10.83975)
+transform = Transform3D(0.009999993, 0, 1.1327228e-05, 0, 0.01, 0, -1.1327228e-05, 0, 0.009999993, 5.216584, 0.18712783, -10.83975)
 
 [node name="GhostDialogue" parent="." unique_id=350621711 instance=ExtResource("5_h1s7m")]
 

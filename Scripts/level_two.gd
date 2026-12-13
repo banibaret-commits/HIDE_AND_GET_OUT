@@ -13,7 +13,7 @@ const WARNING_MUSIC := preload(
 
 @onready var player: CharacterBody3D = $Player
 @onready var lily: CharacterBody3D = $Ghost_Lily
-@onready var hunter: CharacterBody3D = $Hunter
+@onready var hunter: CharacterBody3D = $Hunter2/AuxScene
 @onready var navigation_agent: NavigationAgent3D = lily.get_node(
 	"NavigationAgent3D"
 ) as NavigationAgent3D
@@ -90,6 +90,7 @@ func _ready() -> void:
 		(warning_player.stream as AudioStreamOggVorbis).loop = true
 
 	player.call("set_controls_enabled", true)
+	player.add_to_group("players")
 	if not player.is_connected("interact_requested", _on_player_interact_requested):
 		player.connect("interact_requested", _on_player_interact_requested)
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
@@ -104,6 +105,15 @@ func _ready() -> void:
 	if not navigation_ready:
 		push_error("Level Two requires a ready navigation map for Lily and the Hunter.")
 		return
+
+	var patrol_points: Array[Marker3D] = []
+	for waypoint in $Waypoints.get_children():
+		if waypoint is Marker3D:
+			patrol_points.append(waypoint as Marker3D)
+	if not hunter.has_method("configure_for_game"):
+		push_error("Level Two's Hunter instance needs the hunter.gd controller.")
+		return
+	hunter.call("configure_for_game", player, selected_safe_zone, patrol_points)
 	status_label.text = "Follow the four-line clue beside the entrance door, then enter its digits at the exit."
 	_refresh_prompt()
 
@@ -172,6 +182,8 @@ func _on_player_interact_requested() -> void:
 		return
 	if _is_near_exit():
 		_open_puzzle()
+	else:
+		status_label.text = "Get close to the exit door to enter the code."
 
 
 func _build_hud() -> void:
@@ -216,7 +228,7 @@ func _build_hud() -> void:
 	hud.add_child(instructions_label)
 
 	var controls := Label.new()
-	controls.text = "WASD / Arrows: move   Mouse: look   Space: jump   E: interact   R: look behind   Click: capture mouse   Esc: pause menu"
+	controls.text = "WASD / Arrows: move   Mouse: look   Space: jump   E: interact   Hold R: look behind   Click: capture mouse   Esc: pause menu"
 	controls.position = Vector2(24, 176)
 	controls.size = Vector2(1200, 30)
 	controls.add_theme_font_size_override("font_size", 16)
@@ -544,7 +556,7 @@ func _update_hint_button() -> void:
 
 
 func _is_near_exit() -> bool:
-	return _xz_distance(player.global_position, $ExitDoor.global_position) <= 3.5
+	return _xz_distance(player.global_position, $ExitDoor.global_position) <= 4.5
 
 
 func _refresh_prompt() -> void:

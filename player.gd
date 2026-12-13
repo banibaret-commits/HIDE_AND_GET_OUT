@@ -31,6 +31,12 @@ func _ready() -> void:
 	_build_pause_menu()
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 
+func _input(event: InputEvent) -> void:
+	if get_tree().paused or not controls_enabled:
+		return
+	if event.is_action_pressed("interact"):
+		interact_requested.emit()
+
 func _unhandled_input(event: InputEvent) -> void:
 	if get_tree().paused:
 		if event.is_action_pressed("ui_cancel"):
@@ -57,10 +63,8 @@ func _physics_process(delta: float) -> void:
 		return
 
 	camera.rotation.y = (
-		PI if controls_enabled and Input.is_action_pressed("look_behind") else 0.0
+		0.0 if controls_enabled and Input.is_action_pressed("look_behind") else PI
 	)
-	if controls_enabled and Input.is_action_just_pressed("interact"):
-		interact_requested.emit()
 
 	if not is_on_floor():
 		velocity.y -= gravity * delta

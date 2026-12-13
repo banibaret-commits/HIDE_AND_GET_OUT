@@ -1,4 +1,3 @@
-
 extends CharacterBody3D
 
 signal player_caught
@@ -154,6 +153,9 @@ func _ready() -> void:
 	current_state = State.IDLE
 	start_timer = auto_start_delay
 	hunt_stopped = false
+
+	if animator == null:
+		animator = find_child("HunterAnimator", true, false) as HunterAnimator
 
 	nav_agent = get_node_or_null("NavigationAgent3D") as NavigationAgent3D
 	if nav_agent == null:
@@ -825,8 +827,8 @@ func rotate_towards(direction: Vector3, delta: float) -> void:
 	else:
 		desired_yaw = atan2(-direction.x, -direction.z)
 
-	rotation.y = lerp_angle(
-		rotation.y,
+	global_rotation.y = lerp_angle(
+		global_rotation.y,
 		desired_yaw,
 		turn_speed * delta
 	)

@@ -21,11 +21,11 @@ sky_material = SubResource("ProceduralSkyMaterial_level_one")
 [sub_resource type="Environment" id="Environment_3lrk7"]
 background_mode = 2
 sky = SubResource("Sky_level_one")
-glow_enabled = true
 ambient_light_source = 2
 ambient_light_color = Color(0.48, 0.54, 0.7, 1)
 ambient_light_energy = 0.38
 tonemap_mode = 2
+glow_enabled = true
 fog_enabled = true
 fog_light_color = Color(0.12, 0.15, 0.19, 1)
 fog_density = 0.018
@@ -315,7 +315,7 @@ jump_velocity = null
 mouse_sensitivity = null
 
 [node name="Ghost_Lily" parent="." unique_id=759067221 instance=ExtResource("13_lily")]
-transform = Transform3D(0.08, 0, 0, 0, 0.08, 0, 0, 0, 0.08, -5.1, 0.8, 12.3)
+transform = Transform3D(0.01, 0, 0, 0, 0.01, 0, 0, 0, 0.01, -5.1, 0.8, 12.3)
 
 [node name="ClueBoard" type="MeshInstance3D" parent="." unique_id=1742521899]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -6.5, 2.2, 13.2)
@@ -350,7 +350,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4, 1, 15)
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -9, 1, 15)
 
 [node name="Hunter" type="CharacterBody3D" parent="." unique_id=310612750 node_paths=PackedStringArray("animator")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -8, 0, 11)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -7.8891106, 1.0165706, 8.195202)
 script = ExtResource("9_hunter")
 enable_attack = true
 sight_range = 8.0
