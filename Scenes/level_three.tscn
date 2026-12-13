@@ -24,10 +24,10 @@ parameters/looping = true
 [node name="Floor_1" parent="." unique_id=2990764 instance=ExtResource("1_gwi7b")]
 
 [node name="Player" parent="." unique_id=810453740 instance=ExtResource("2_rm1v0")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4.8525834, 0.000500679, -2.268537)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4.8525834, 0.000500679, -6.14971)
 
 [node name="Ghost_Lily" parent="." unique_id=1907053835 instance=ExtResource("3_rm1v0")]
-transform = Transform3D(0.009999993, 0, 1.1327228e-05, 0, 0.01, 0, -1.1327228e-05, 0, 0.009999993, 5.216584, 0.18712783, -10.83975)
+transform = Transform3D(0.009999993, 0, 1.1327228e-05, 0, 0.01, 0, -1.1327228e-05, 0, 0.009999993, 5.216584, 0.85604405, -10.83975)
 
 [node name="GhostDialogue" parent="." unique_id=350621711 instance=ExtResource("5_h1s7m")]
 

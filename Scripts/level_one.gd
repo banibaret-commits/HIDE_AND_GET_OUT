@@ -492,35 +492,64 @@ func _lily_follow_position() -> Vector3:
 	)
 
 
+
 func _update_lily() -> void:
-	if not navigation_ready or puzzle_open or lily_warning_timer > 0.0:
+	if not navigation_ready:
 		lily.velocity = Vector3.ZERO
+		lily.move_and_slide()
 		return
 
-	lily.global_position.y = player.global_position.y
-	var follow_target := _lily_follow_position()
-	if _xz_distance(lily.global_position, follow_target) <= 1.2:
+	if puzzle_open:
 		lily.velocity = Vector3.ZERO
 		lily.move_and_slide()
 		if lily.has_method("change_state"):
 			lily.call("change_state", 0)
 		return
 
-	lily_navigation_agent.target_position = follow_target
-	var direction := lily_navigation_agent.get_next_path_position() - lily.global_position
-	direction.y = 0.0
-	if direction.length_squared() <= 0.0025:
-		lily.velocity = Vector3.ZERO
+	# Keep Lily at the player's floor height.
+	lily.global_position.y = player.global_position.y
+
+	var follow_target := _lily_follow_position()
+	follow_target.y = lily.global_position.y
+
+	# Stop when Lily reaches her following position.
+	if _xz_distance(lily.global_position, follow_target) <= 1.2:
+		lily.velocity.x = 0.0
+		lily.velocity.z = 0.0
 		lily.move_and_slide()
+
+		if lily.has_method("change_state"):
+			lily.call("change_state", 0)
+		return
+
+	# Follow the player using the NavigationAgent3D.
+	lily_navigation_agent.target_position = follow_target
+
+	var next_position := lily_navigation_agent.get_next_path_position()
+	var direction := next_position - lily.global_position
+	direction.y = 0.0
+
+	if direction.length_squared() <= 0.0025:
+		lily.velocity.x = 0.0
+		lily.velocity.z = 0.0
+		lily.move_and_slide()
+
+		if lily.has_method("change_state"):
+			lily.call("change_state", 0)
 		return
 
 	direction = direction.normalized()
+
 	lily.velocity.x = direction.x * 1.8
 	lily.velocity.z = direction.z * 1.8
+
 	lily.look_at(lily.global_position - direction, Vector3.UP)
 	lily.move_and_slide()
+
+	# WALK while following the player, including during warnings.
 	if lily.has_method("change_state"):
 		lily.call("change_state", 1)
+
 
 
 func _update_hunter_warning(delta: float) -> void:
@@ -544,12 +573,11 @@ func _update_hunter_warning(delta: float) -> void:
 	hunter_was_near = hunter_near
 
 
+
 func _show_lily_warning(message: String) -> void:
 	lily_warning_label.text = "Lily: " + message
 	lily_warning_label.show()
 	lily_warning_timer = 5.0
-	if lily.has_method("change_state"):
-		lily.call("change_state", 3)
 
 
 func _open_puzzle() -> void:

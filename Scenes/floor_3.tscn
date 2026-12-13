@@ -9,9 +9,8 @@
 [ext_resource type="Texture2D" uid="uid://b0sgpjn2li0rr" path="res://Assets/Level_three/cartoon_rocket/textures/Material_50_normal.png" id="7_bdxpe"]
 [ext_resource type="Texture2D" uid="uid://hlxm5opwe8el" path="res://Assets/Level_three/cartoon_rocket/textures/Material_47_baseColor.png" id="8_0kxrt"]
 [ext_resource type="Texture2D" uid="uid://clcomlw0sglgf" path="res://Assets/Level_three/cartoon_rocket/textures/Material_47_metallicRoughness.png" id="9_nejjq"]
-[ext_resource type="PackedScene" path="res://Scenes/hunter.scn" id="10_htp7s"]
+[ext_resource type="PackedScene" uid="uid://quhfg8f7fwfx" path="res://Scenes/hunter.scn" id="10_htp7s"]
 [ext_resource type="PackedScene" uid="uid://ctkvujdfecatk" path="res://Scenes/player.tscn" id="11_7s74g"]
-[ext_resource type="Script" uid="uid://cwdigpmmumfpu" path="res://Scripts/hunter.gd" id="12_hunter"]
 
 [sub_resource type="NavigationMesh" id="NavigationMesh_p7ab5"]
 vertices = PackedVector3Array(-4.5, 5.4461746, -14.974346, -4.5, 5.1961746, -9.974346, -4, 5.4461746, -15.224346, -8.5, 5.4461746, -15.474346, 9.75, 5.4461746, -14.974346, 9.75, 5.4461746, -15.474346, -9.5, 5.4461746, -15.224346, -9.5, 5.4461746, -10.474346, -9.25, 5.4461746, -14.724346, -8.75, 5.4461746, -14.974346, -1.5, 0.44617438, -14.224346, -3.25, 0.44617438, -14.224346, -3, 0.44617438, -4.724346, -1.5, 0.44617438, -3.7243462, -5, 0.44617438, -4.474346, -5, 0.44617438, -0.97434616, 9, 0.44617438, -1.2243462, 9, 0.44617438, -3.4743462, -5.5, 0.44617438, -14.224346, -8.25, 0.44617438, -14.224346, -8, 0.44617438, -1.2243462, 3.25, 0.44617438, -10.474346, 4.25, 0.44617438, -10.474346, 5.5, 0.44617438, -11.974346, -0.25, 0.44617438, -8.974346, 2.5, 0.44617438, -8.974346, 5.5, 0.44617438, -14.224346, -0.25, 0.44617438, -14.224346, 6.5, 3.1961744, -14.224346, 6.5, 3.1961744, -12.724346, 8.75, 3.1961744, -12.724346, 8.75, 3.1961744, -14.224346, 6.75, 0.44617438, -14.224346, 6.75, 0.44617438, -12.974346, 8.75, 0.44617438, -12.974346, 8.75, 0.44617438, -14.224346, 5, 0.44617438, -9.474346, 2.75, 0.44617438, -8.224346, 5.75, 0.44617438, -7.474346, 9, 0.44617438, -7.474346, 9, 0.44617438, -7.974346, 8.75, 0.44617438, -11.724346, 4.75, 0.44617438, -8.224346, 5.5, 0.44617438, -4.724346, -0.25, 0.44617438, -4.724346, -8.75, 5.4461746, 5.025654, 5.5, 5.4461746, 5.025654, -9, 5.4461746, 4.525654, -9.25, 5.4461746, 8.275654, -9.25, 5.4461746, -10.224346, 10, 5.4461746, 9.025654, 0, 5.4461746, 9.275654, 9.75, 5.4461746, 9.525654, 10, 5.4461746, -0.47434616, 6, 5.4461746, -0.22434616, 10, 5.4461746, 0.27565384, 10.25, 5.4461746, 10.275654, 10.25, 5.4461746, -8.224346, 6.5, 3.1961744, -6.474346, 6.5, 3.1961744, -4.474346, 9, 3.1961744, -4.474346, 9, 3.1961744, -6.474346, 6.75, 0.44617438, -6.224346, 6.75, 0.44617438, -4.724346, 9, 0.44617438, -4.724346, 9, 0.44617438, -6.224346, -5, 0.44617438, 1.2756538, -8, 0.44617438, 3.7756538, 4.25, 0.44617438, 3.7756538, 4.25, 0.44617438, 1.2756538, 6.25, 0.44617438, 6.025654, 4.5, 0.44617438, 6.025654, 5, 0.44617438, 8.275654, 9, 0.44617438, 8.275654, 6.5, 0.44617438, 4.025654, 9, 0.44617438, 1.0256538, -4.75, 0.44617438, 13.775654, -4.75, 0.44617438, 10.775654, -5.25, 0.44617438, 10.525654, -7.75, 0.44617438, 14.025654, -5, 0.44617438, 8.525654, -8, 0.44617438, 6.025654, -9, 5.4461746, 8.525654, -9, 5.4461746, 15.025654, -8.5, 5.4461746, 15.025654, 9.25, 0.44617438, 13.775654, 9.25, 0.44617438, 10.775654, -7, 5.4461746, 14.775654, 10.25, 5.4461746, 15.025654, 10.25, 5.4461746, 14.525654)
@@ -405,7 +404,7 @@ transform = Transform3D(0.94454175, -0.0021336726, 0.3283845, -0.0036605897, 0.9
 mesh = SubResource("ArrayMesh_anjjl")
 
 [node name="MeshInstance3D6" type="MeshInstance3D" parent="Node3D" unique_id=852756039]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4.278742, 2.8798444, -9.47022)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4.278742, 2.7316353, -9.47022)
 mesh = SubResource("BoxMesh_5jsnk")
 surface_material_override/0 = SubResource("StandardMaterial3D_3jl0g")
 
@@ -448,7 +447,7 @@ surface_material_override/0 = SubResource("StandardMaterial3D_136ch")
 shape = SubResource("BoxShape3D_excss")
 
 [node name="Wall6" type="MeshInstance3D" parent="Walls" unique_id=1177894710]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.10836887, 2.5175319, 15.341237)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.10836905, 2.5175319, 15.3412485)
 mesh = SubResource("BoxMesh_cqckl")
 surface_material_override/0 = SubResource("StandardMaterial3D_pni4n")
 
@@ -513,15 +512,5 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -7, 1, 6.5)
 
 [node name="Hunter" parent="." unique_id=1151626801 instance=ExtResource("10_htp7s")]
 transform = Transform3D(-0.21154206, 0, -0.9773689, 0, 1, 0, 0.9773689, 0, -0.21154206, 0, 0.88772035, 1.5950849)
-
-[node name="AuxScene" parent="Hunter" index="0" node_paths=PackedStringArray("animator")]
-script = ExtResource("12_hunter")
-enable_attack = true
-auto_start_delay = 3.0
-animator = NodePath("../HunterAnimator")
-
-[node name="NavigationAgent3D" type="NavigationAgent3D" parent="Hunter/AuxScene" unique_id=1250448677]
-path_desired_distance = 0.5
-target_desired_distance = 0.5
 
 [node name="Player" parent="." unique_id=810453740 instance=ExtResource("11_7s74g")]
