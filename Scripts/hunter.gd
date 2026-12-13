@@ -177,15 +177,6 @@ func _ready() -> void:
 					_on_animation_finished
 				)
 
-	if waypoints.is_empty():
-		push_warning("No patrol waypoints assigned!")
-
-	if player == null and enable_player_detection:
-		push_warning("Player is not assigned!")
-
-	if safe_zone == null and enable_safe_zone:
-		push_warning("Safe Zone is not assigned!")
-
 	if safe_zone != null and enable_safe_zone:
 
 		safe_zone.monitoring = true
@@ -265,6 +256,13 @@ func configure_for_game(
 
 	if waypoints.is_empty():
 		waypoints = patrol_points
+
+	if player == null:
+		push_warning("Hunter was configured without a player.")
+	if safe_zone == null:
+		push_warning("Hunter was configured without a safe zone.")
+	if waypoints.is_empty():
+		push_warning("Hunter was configured without patrol waypoints.")
 
 	if safe_zone != null:
 		safe_zone.monitoring = true

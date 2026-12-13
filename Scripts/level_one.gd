@@ -52,21 +52,13 @@ const PATROL_POSITIONS: Array[Vector3] = [
 @onready var door_blocker: CollisionShape3D = door_mesh.get_node(
 	"StaticBody3D/CollisionShape3D"
 ) as CollisionShape3D
-@onready var navigation_agent: NavigationAgent3D = lily.get_node_or_null(
-	"NavigationAgent3D"
-) as NavigationAgent3D
-@onready var hunter: CharacterBody3D = $Hunter
 
 var door_light: OmniLight3D
 var warning_player: AudioStreamPlayer
 var safe_zones: Array[Area3D] = []
-var active_safe_zone: Area3D
-var safe_zone_red_material: StandardMaterial3D
-var safe_zone_green_material: StandardMaterial3D
 var hud: CanvasLayer
 var status_label: Label
 var prompt_label: Label
-var dialogue_label: Label
 var instructions_label: Label
 var fps_label: Label
 var puzzle_panel: PanelContainer
@@ -74,7 +66,6 @@ var answer_input: LineEdit
 var puzzle_feedback_label: Label
 var hint_button: Button
 
-var safe_zones: Array[Area3D] = []
 var patrol_points: Array[Marker3D] = []
 var selected_safe_zone: Area3D
 var retreating_safe_zone: Area3D
@@ -86,17 +77,9 @@ var player_reached_safe_zone: bool = false
 var safe_zone_timer: float = 0.0
 var hint_count: int = 0
 var puzzle_hint_timer: float = 0.0
-var is_talking: bool = false
-var dialogue_timer: float = 0.0
 var fps_timer: float = 0.0
 var low_fps_samples: int = 0
 var high_fps_samples: int = 0
-var story_timer: float = 0.0
-var next_story_time: float = 60.0
-var hunter_was_chasing: bool = false
-var hunter_was_near: bool = false
-var hunter_warning_cooldown: float = 0.0
-var player_is_hidden: bool = false
 
 
 func _ready() -> void:
@@ -106,8 +89,18 @@ func _ready() -> void:
 	_create_patrol_points()
 	_create_door_light()
 	_start_horror_music()
-	_setup_hunter_support()
+	_setup_hunter_warning()
 	_setup_atmosphere()
+
+	if safe_zones.is_empty():
+		push_error("Level One requires at least one safe zone.")
+		return
+	if patrol_points.is_empty():
+		push_error("Level One requires at least one Hunter waypoint.")
+		return
+	if hunter == null:
+		push_error("Could not find the Hunter controller in level_one.")
+		return
 
 	player.add_to_group("players")
 	player.set_meta("is_safe", false)
@@ -122,8 +115,16 @@ func _ready() -> void:
 	if not hunter.is_connected("player_caught", _on_player_caught):
 		hunter.connect("player_caught", _on_player_caught)
 
-	status_label.text = "Look for the wall sign marked LOST, then enter the four counts at the exit."
-	_refresh_prompt()
+	await get_tree().physics_frame
+	var navigation_region := first_floor.get_node_or_null(
+		"Floor/NavigationRegion3D"
+	) as NavigationRegion3D
+	if navigation_region == null:
+		push_error("First_Floor needs a NavigationRegion3D for the Hunter.")
+		return
+	var map_rid := navigation_region.get_navigation_map()
+	while map_rid.is_valid() and NavigationServer3D.map_get_iteration_id(map_rid) == 0:
+		await get_tree().physics_frame
 
 	hunter.set("waypoints", patrol_points)
 	hunter.call("configure_for_game", player, safe_zones[0], patrol_points)
@@ -132,6 +133,8 @@ func _ready() -> void:
 	else:
 		push_error("The Hunter controller needs a start_hunt() method.")
 		return
+	status_label.text = "Find the wall clue, then enter its code at the exit. Stay out of the Hunter's sight."
+	_refresh_prompt()
 
 func _start_horror_music() -> void:
 	var music := AudioStreamPlayer.new()
@@ -146,13 +149,14 @@ func _start_horror_music() -> void:
 
 
 func _physics_process(delta: float) -> void:
-	hunter_warning_cooldown = maxf(0.0, hunter_warning_cooldown - delta)
+	if game_finished or hunter == null:
+		return
+
 	_keep_inside_first_floor(player)
-	_keep_inside_first_floor(lily)
-	_update_hunter_state()
-	_update_lily()
-	_update_safe_zone_state()
-	_update_hints_and_stories(delta)
+	_update_hunter_state(delta)
+	_update_hunter_retreat()
+	_update_safe_zone_visuals()
+	_update_puzzle_hints(delta)
 	_refresh_prompt()
 
 
@@ -185,17 +189,6 @@ func _process(delta: float) -> void:
 			"font_color",
 			Color(0.5, 1.0, 0.62) if current_fps >= 30 else Color(1.0, 0.62, 0.35)
 		)
-
-	if not is_talking:
-		return
-
-	_keep_inside_first_floor(player)
-	_update_hunter_state(delta)
-	_update_hunter_retreat()
-	_update_safe_zone_visuals()
-	_update_puzzle_hints(delta)
-	_refresh_prompt()
-
 
 func _unhandled_input(event: InputEvent) -> void:
 	if game_finished or door_transition_started:
@@ -353,6 +346,12 @@ func _find_hunter_controller() -> CharacterBody3D:
 
 
 func _create_safe_zones() -> void:
+	for node in get_tree().get_nodes_in_group("safe_zones"):
+		if node is Area3D and first_floor.is_ancestor_of(node):
+			safe_zones.append(node as Area3D)
+	if not safe_zones.is_empty():
+		return
+
 	var zone_root := Node3D.new()
 	zone_root.name = "SafeZones"
 	first_floor.add_child(zone_root)
@@ -389,6 +388,13 @@ func _create_safe_zones() -> void:
 
 
 func _create_patrol_points() -> void:
+	for node in find_children("*", "Marker3D", true, false):
+		var marker := node as Marker3D
+		if marker.is_in_group("hunter_waypoints") or marker.get_parent().name == "Waypoints":
+			patrol_points.append(marker)
+	if not patrol_points.is_empty():
+		return
+
 	var waypoint_root := Node3D.new()
 	waypoint_root.name = "Waypoints"
 	first_floor.add_child(waypoint_root)
@@ -548,33 +554,17 @@ func _begin_escape_sequence() -> void:
 		push_error("No safe zone is available for the player.")
 		return
 
-	var follow_target := player.global_position - player.global_transform.basis.z * 1.4
-	var hunter_chasing := int(hunter.get("current_state")) == 2
-	if hunter_chasing and active_safe_zone != null:
-		follow_target = active_safe_zone.global_position
-	follow_target.y = lily.global_position.y
-	if _xz_distance(lily.global_position, follow_target) <= 1.4:
-		_stop_lily()
-		_set_lily_state(LilyState.IDLE)
-	else:
-		_set_lily_state(LilyState.WALK)
-		navigation_agent.target_position = follow_target
-		_move_lily_toward_target(1.8)
+	hunter_detected = true
+	player_reached_safe_zone = false
+	safe_zone_timer = 0.0
+	if puzzle_open:
+		_close_puzzle()
 
+	hunter.set("safe_zone", null)
+	hunter.set("enable_attack", true)
+	warning_player.play()
+	status_label.text = "The Hunter spotted you! Run to the highlighted safe zone."
 
-func _move_lily_toward_target(speed: float) -> void:
-	var next_position := navigation_agent.get_next_path_position()
-	var direction := next_position - lily.global_position
-	direction.y = 0.0
-	if direction.length() <= 0.05:
-		lily.velocity.x = 0.0
-		lily.velocity.z = 0.0
-	else:
-		direction = direction.normalized()
-		lily.velocity.x = direction.x * speed
-		lily.velocity.z = direction.z * speed
-		lily.look_at(lily.global_position - direction, Vector3.UP)
-	lily.move_and_slide()
 
 func _choose_safe_zone() -> Area3D:
 	var available_zones: Array[Area3D] = []
@@ -602,13 +592,20 @@ func _update_safe_zone_visuals() -> void:
 	for zone in safe_zones:
 		var visual := zone.get_node_or_null("SafeZoneVisual") as MeshInstance3D
 		if visual == null:
+			visual = zone.get_node_or_null("SafeZoneFloor") as MeshInstance3D
+		if visual == null:
 			continue
 		var material := visual.material_override as StandardMaterial3D
+		if material == null:
+			material = StandardMaterial3D.new()
+			material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+			material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+			visual.material_override = material
 		if zone == selected_safe_zone:
 			material.albedo_color = (
 				Color(0.1, 1.0, 0.2, 0.28)
 				if player_reached_safe_zone
-				else Color(1.0, 0.8, 0.15, 0.22)
+				else Color(0.12, 0.95, 0.32, 0.35)
 			)
 		else:
 			material.albedo_color = Color(0.2, 0.65, 1.0, 0.16)
@@ -659,16 +656,8 @@ func _update_puzzle_hints(delta: float) -> void:
 			puzzle_hint_timer = 0.0
 		return
 
-	if is_talking or puzzle_open:
+	if puzzle_open:
 		return
-	if int(hunter.get("current_state")) == 2:
-		return
-
-	story_timer += delta
-	if story_timer >= next_story_time:
-		story_timer = 0.0
-		next_story_time = randf_range(60.0, 100.0)
-		_show_lily_message(STORIES.pick_random(), 6.0)
 
 
 func _give_hint() -> void:
@@ -703,27 +692,7 @@ func _xz_distance(first: Vector3, second: Vector3) -> float:
 	return Vector2(first.x - second.x, first.z - second.z).length()
 
 
-func _setup_hunter_support() -> void:
-	for node in get_tree().get_nodes_in_group("safe_zones"):
-		if node is Area3D and first_floor.is_ancestor_of(node):
-			safe_zones.append(node as Area3D)
-
-	if safe_zones.is_empty():
-		push_error("Level One requires at least one safe zone.")
-	else:
-		active_safe_zone = safe_zones.pick_random()
-		hunter.set("safe_zone", active_safe_zone)
-
-	safe_zone_red_material = _create_safe_zone_material(
-		Color(0.55, 0.08, 0.08, 0.45),
-		Color(0.22, 0.01, 0.01)
-	)
-	safe_zone_green_material = _create_safe_zone_material(
-		Color(0.12, 0.95, 0.32, 0.55),
-		Color(0.05, 0.7, 0.1)
-	)
-	_refresh_safe_zone_markers()
-
+func _setup_hunter_warning() -> void:
 	warning_player = AudioStreamPlayer.new()
 	warning_player.name = "HunterWarning"
 	warning_player.stream = WARNING_MUSIC
@@ -792,83 +761,11 @@ func _on_atmosphere_flicker() -> void:
 		cold_lamp.light_energy = randf_range(0.95, 1.3)
 
 
-func _create_safe_zone_material(color: Color, emission: Color) -> StandardMaterial3D:
-	var material := StandardMaterial3D.new()
-	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	material.albedo_color = color
-	material.emission_enabled = true
-	material.emission = emission
-	material.emission_energy_multiplier = 1.4
-	material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	return material
-
-
-func _update_hunter_state() -> void:
-	var hunter_chasing := int(hunter.get("current_state")) == 2
-	var player_hidden := bool(hunter.call("is_player_in_safe_zone"))
-	var warning_distance := (
-		HUNTER_WARNING_RESET_DISTANCE if hunter_was_near else HUNTER_WARNING_DISTANCE
-	)
-	var hunter_near := (
-		bool(hunter.get("hunt_started"))
-		and not player_hidden
-		and _xz_distance(player.global_position, hunter.global_position) <= warning_distance
-	)
-	if hunter_chasing and not hunter_was_chasing:
-		warning_player.play()
-		_show_lily_message("The hunter sees you! Follow me to the safe place.", 4.0)
-		status_label.text = "HIDE! Reach the green safe zone before the hunter catches you."
-		hunter_warning_cooldown = HUNTER_WARNING_REPEAT_SECONDS
-	elif not hunter_chasing and hunter_was_chasing:
-		warning_player.stop()
-		if player_hidden:
-			status_label.text = "Safe! The hunter cannot see you here."
-		elif not door_transition_started:
-			status_label.text = "The hunter has lost you. Continue solving the clue."
-	elif not hunter_chasing and hunter_near and not hunter_was_near:
-		warning_player.play()
-		_show_lily_message("The hunter is close! Run to the glowing green safe zone now.", 5.0)
-		status_label.text = "Lily warns the hunter is nearby! Run to the green safe zone."
-		hunter_warning_cooldown = HUNTER_WARNING_REPEAT_SECONDS
-	elif not hunter_chasing and not hunter_near and hunter_was_near:
-		warning_player.stop()
-		if player_hidden:
-			status_label.text = "Safe! The hunter cannot see you here."
-		else:
-			status_label.text = "The hunter has moved away. Continue solving the clue."
-	elif (hunter_chasing or hunter_near) and not player_hidden and hunter_warning_cooldown <= 0.0:
-		warning_player.play()
-		_show_lily_message("Keep moving! The hunter is still nearby; run to the green safe zone.", 5.0)
-		status_label.text = "The hunter is still nearby. Keep running to the green safe zone."
-		hunter_warning_cooldown = HUNTER_WARNING_REPEAT_SECONDS
-	if not hunter_chasing and not hunter_near:
-		hunter_warning_cooldown = 0.0
-	hunter_was_near = hunter_near
-	hunter_was_chasing = hunter_chasing
-	if active_safe_zone != null:
-		hunter.set("safe_zone", active_safe_zone)
-
-
-func _update_safe_zone_state() -> void:
-	if active_safe_zone == null:
-		return
-	var hidden := bool(hunter.call("is_player_in_safe_zone"))
-	if hidden == player_is_hidden:
-		return
-	player_is_hidden = hidden
-	_refresh_safe_zone_markers()
-	if hidden and hunter_was_chasing:
-		status_label.text = "Safe! The hunter cannot see you here."
-		warning_player.stop()
-
-
-func _refresh_safe_zone_markers() -> void:
-	for zone in safe_zones:
-		var marker := zone.get_node_or_null("SafeZoneFloor") as MeshInstance3D
-		if marker == null:
-			continue
-		marker.material_override = (
-			safe_zone_green_material
-			if zone == active_safe_zone
-			else safe_zone_red_material
-		)
+func _on_player_caught() -> void:
+	game_finished = true
+	puzzle_open = false
+	puzzle_panel.hide()
+	prompt_label.hide()
+	status_label.text = "The Hunter caught you. Restart the level to try again."
+	player.call("set_controls_enabled", false)
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
