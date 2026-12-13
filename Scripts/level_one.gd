@@ -1,12 +1,5 @@
 extends Node3D
 
-enum LilyState {
-	IDLE,
-	WALK,
-	RUN,
-	FLOAT
-}
-
 enum HunterState {
 	IDLE,
 	WALKING,
@@ -21,11 +14,6 @@ const HINTS: Array[String] = [
 	"The heading on the wall is LOST. Use those letters in that order.",
 	"Count each letter in LOST in the sentence beneath the heading.",
 	"The four-digit door code is 6528."
-]
-const STORIES: Array[String] = [
-	"I used to collect little things I found in the forest. I wonder where they are now.",
-	"I once got lost during a camping trip. It was quite an adventure!",
-	"I always wanted to become a detective. I loved solving mysteries."
 ]
 const SAFE_ZONE_SIZE := Vector3(2.4, 3.6, 2.4)
 const SAFE_ZONE_POSITIONS: Array[Vector3] = [
@@ -49,22 +37,17 @@ const PATROL_POSITIONS: Array[Vector3] = [
 
 @onready var first_floor: Node3D = $First_Floor
 @onready var player: CharacterBody3D = $Player
-@onready var lily: CharacterBody3D = $Ghost_Lily
 @onready var hunter: CharacterBody3D = _find_hunter_controller()
 @onready var door_leaf: Node3D = $Door/Sketchfab_model/edda2754bf9e423fadf709f11c24ee52_fbx/RootNode/door
 @onready var door_mesh: MeshInstance3D = door_leaf.get_node("door") as MeshInstance3D
 @onready var door_blocker: CollisionShape3D = door_mesh.get_node(
 	"StaticBody3D/CollisionShape3D"
 ) as CollisionShape3D
-@onready var navigation_agent: NavigationAgent3D = lily.get_node_or_null(
-	"NavigationAgent3D"
-) as NavigationAgent3D
 
 var door_light: OmniLight3D
 var hud: CanvasLayer
 var status_label: Label
 var prompt_label: Label
-var dialogue_label: Label
 var puzzle_panel: PanelContainer
 var answer_input: LineEdit
 var puzzle_feedback_label: Label
@@ -78,15 +61,10 @@ var puzzle_open: bool = false
 var door_transition_started: bool = false
 var game_finished: bool = false
 var hunter_detected: bool = false
-var guiding_player: bool = false
 var player_reached_safe_zone: bool = false
 var safe_zone_timer: float = 0.0
 var hint_count: int = 0
 var puzzle_hint_timer: float = 0.0
-var is_talking: bool = false
-var dialogue_timer: float = 0.0
-var story_timer: float = 0.0
-var next_story_time: float = 60.0
 
 
 func _ready() -> void:
@@ -102,11 +80,6 @@ func _ready() -> void:
 	player.add_to_group("players")
 	player.set_meta("is_safe", false)
 	player.call("set_controls_enabled", true)
-	next_story_time = randf_range(45.0, 75.0)
-
-	if navigation_agent == null:
-		push_error("Lily needs a NavigationAgent3D child in level_one.")
-		return
 	if not hunter.has_method("configure_for_game"):
 		push_error("The Hunter node needs the hunter.gd controller.")
 		return
@@ -118,7 +91,13 @@ func _ready() -> void:
 		hunter.connect("player_caught", _on_player_caught)
 
 	await get_tree().physics_frame
-	var map_rid := navigation_agent.get_navigation_map()
+	var navigation_region := first_floor.get_node_or_null(
+		"Floor/NavigationRegion3D"
+	) as NavigationRegion3D
+	if navigation_region == null:
+		push_error("First_Floor needs a NavigationRegion3D for the Hunter.")
+		return
+	var map_rid := navigation_region.get_navigation_map()
 	while map_rid.is_valid() and NavigationServer3D.map_get_iteration_id(map_rid) == 0:
 		await get_tree().physics_frame
 
@@ -139,23 +118,11 @@ func _physics_process(delta: float) -> void:
 		return
 
 	_keep_inside_first_floor(player)
-	_keep_inside_first_floor(lily)
 	_update_hunter_state(delta)
 	_update_hunter_retreat()
 	_update_safe_zone_visuals()
-	_update_lily()
-	_update_hints_and_stories(delta)
+	_update_puzzle_hints(delta)
 	_refresh_prompt()
-
-
-func _process(delta: float) -> void:
-	if not is_talking or game_finished:
-		return
-
-	dialogue_timer -= delta
-	if dialogue_timer <= 0.0:
-		is_talking = false
-		dialogue_label.hide()
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -211,17 +178,6 @@ func _build_hud() -> void:
 	prompt_label.add_theme_font_size_override("font_size", 20)
 	prompt_label.add_theme_color_override("font_color", Color.WHITE)
 	hud.add_child(prompt_label)
-
-	dialogue_label = Label.new()
-	dialogue_label.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
-	dialogue_label.position = Vector2(-500, -150)
-	dialogue_label.size = Vector2(1000, 54)
-	dialogue_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	dialogue_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	dialogue_label.add_theme_font_size_override("font_size", 20)
-	dialogue_label.add_theme_color_override("font_color", Color(0.82, 0.94, 1.0))
-	dialogue_label.hide()
-	hud.add_child(dialogue_label)
 
 	puzzle_panel = PanelContainer.new()
 	puzzle_panel.set_anchors_preset(Control.PRESET_CENTER)
@@ -471,7 +427,7 @@ func _update_hunter_state(delta: float) -> void:
 			player_reached_safe_zone = true
 			player.set_meta("is_safe", true)
 			hunter.set("enable_attack", false)
-			status_label.text = "Safe. Stay inside the green zone while Lily keeps watch."
+			status_label.text = "Safe. Stay inside the green zone."
 		safe_zone_timer += delta
 		if safe_zone_timer >= 2.0:
 			_end_escape_sequence()
@@ -486,7 +442,7 @@ func _update_hunter_state(delta: float) -> void:
 func _begin_escape_sequence() -> void:
 	selected_safe_zone = _choose_safe_zone()
 	if selected_safe_zone == null:
-		push_error("No safe zone is available for Lily to guide the player.")
+		push_error("No safe zone is available for the player.")
 		return
 
 	hunter_detected = true
@@ -497,9 +453,7 @@ func _begin_escape_sequence() -> void:
 
 	hunter.set("safe_zone", null)
 	hunter.set("enable_attack", true)
-	guiding_player = true
-	status_label.text = "The Hunter spotted you! Follow Lily to the highlighted safe zone."
-	_show_lily_message("Quick! Follow me to the safe place!", 5.0)
+	status_label.text = "The Hunter spotted you! Run to the highlighted safe zone."
 
 
 func _choose_safe_zone() -> Area3D:
@@ -577,104 +531,31 @@ func _is_body_fully_inside_zone(body: CharacterBody3D, zone: Area3D) -> bool:
 	)
 
 
-func _update_lily() -> void:
-	if is_talking and not guiding_player:
-		_stop_lily()
-		return
-
-	if guiding_player and selected_safe_zone != null:
-		if _xz_distance(lily.global_position, selected_safe_zone.global_position) <= 0.8:
-			_stop_lily()
-			_set_lily_state(LilyState.IDLE)
-			return
-		_set_lily_state(LilyState.RUN)
-		navigation_agent.target_position = selected_safe_zone.global_position
-		_move_lily_toward_target(3.2)
-		return
-
-	var follow_target := player.global_position - player.global_transform.basis.z * 1.4
-	follow_target.y = lily.global_position.y
-	if _xz_distance(lily.global_position, follow_target) <= 1.4:
-		_stop_lily()
-		_set_lily_state(LilyState.IDLE)
-	else:
-		_set_lily_state(LilyState.WALK)
-		navigation_agent.target_position = follow_target
-		_move_lily_toward_target(1.8)
-
-
-func _move_lily_toward_target(speed: float) -> void:
-	var next_position := navigation_agent.get_next_path_position()
-	var direction := next_position - lily.global_position
-	direction.y = 0.0
-	if direction.length() <= 0.05:
-		lily.velocity.x = 0.0
-		lily.velocity.z = 0.0
-	else:
-		direction = direction.normalized()
-		lily.velocity.x = direction.x * speed
-		lily.velocity.z = direction.z * speed
-		lily.look_at(lily.global_position - direction, Vector3.UP)
-	lily.move_and_slide()
-
-
-func _stop_lily() -> void:
-	lily.velocity = Vector3.ZERO
-	lily.move_and_slide()
-
-
-func _update_hints_and_stories(delta: float) -> void:
-	if puzzle_open and not is_talking and not hunter_detected:
+func _update_puzzle_hints(delta: float) -> void:
+	if puzzle_open and not hunter_detected:
 		puzzle_hint_timer += delta
 		if hint_count < HINTS.size() and puzzle_hint_timer >= 18.0:
 			_give_hint()
 			puzzle_hint_timer = 0.0
 		return
 
-	if is_talking or hunter_detected or puzzle_open:
-		return
-
-	story_timer += delta
-	if story_timer >= next_story_time:
-		story_timer = 0.0
-		next_story_time = randf_range(60.0, 100.0)
-		_show_lily_message(STORIES.pick_random(), 6.0)
-
 
 func _give_hint() -> void:
 	if hint_count >= HINTS.size():
-		puzzle_feedback_label.text = "Lily has shared all three of her hints."
+		puzzle_feedback_label.text = "All three hints have been revealed."
 		return
-	_show_lily_message(HINTS[hint_count], 7.0)
+	puzzle_feedback_label.text = HINTS[hint_count]
 	hint_count += 1
 	_update_hint_button()
 
 
 func _update_hint_button() -> void:
 	if hint_button != null:
-		hint_button.text = "Ask Lily for a hint (%d/3)" % hint_count
-
-
-func _show_lily_message(message: String, duration: float) -> void:
-	is_talking = true
-	dialogue_timer = duration
-	dialogue_label.text = "Lily: " + message
-	dialogue_label.show()
-	_set_lily_state(LilyState.FLOAT)
-
-
-func _set_lily_state(state: int) -> void:
-	if lily.has_method("change_state"):
-		lily.call("change_state", state)
-
-
-func _xz_distance(first: Vector3, second: Vector3) -> float:
-	return Vector2(first.x - second.x, first.z - second.z).length()
+		hint_button.text = "Show hint (%d/3)" % hint_count
 
 
 func _end_escape_sequence() -> void:
 	hunter_detected = false
-	guiding_player = false
 	player_reached_safe_zone = false
 	safe_zone_timer = 0.0
 	player.set_meta("is_safe", false)
@@ -685,8 +566,6 @@ func _end_escape_sequence() -> void:
 	if hunter.has_method("return_to_patrol"):
 		hunter.call("return_to_patrol")
 	status_label.text = "The Hunter has returned to his patrol. Keep searching for the exit code."
-	dialogue_label.hide()
-	is_talking = false
 
 
 func _on_player_caught() -> void:
@@ -694,7 +573,6 @@ func _on_player_caught() -> void:
 	puzzle_open = false
 	puzzle_panel.hide()
 	prompt_label.hide()
-	dialogue_label.hide()
 	status_label.text = "The Hunter caught you. Restart the level to try again."
 	player.call("set_controls_enabled", false)
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE

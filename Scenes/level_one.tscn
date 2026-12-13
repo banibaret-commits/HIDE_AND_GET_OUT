@@ -1,7 +1,6 @@
 [gd_scene format=4 uid="uid://bf1jccpjhoh2i"]
 
 [ext_resource type="PackedScene" uid="uid://dq3uw8e2hxltx" path="res://Scenes/first_floor.tscn" id="1_lvfns"]
-[ext_resource type="PackedScene" uid="uid://bgsm04wa6hvra" path="res://Scenes/ghost_lily.tscn" id="2_hi7j2"]
 [ext_resource type="PackedScene" uid="uid://ctkvujdfecatk" path="res://Scenes/player.tscn" id="3_ik1yt"]
 [ext_resource type="Texture2D" uid="uid://ba16p0h74eu3p" path="res://Assets/Level_one/door/textures/door1_baseColor.png" id="4_gni6d"]
 [ext_resource type="Texture2D" uid="uid://254e8etglqy3" path="res://Assets/Level_one/door/textures/door1_metallicRoughness.png" id="5_3lrk7"]
@@ -214,9 +213,6 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 8.402198, -0.0033414364, 0)
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="Door/Sketchfab_model/edda2754bf9e423fadf709f11c24ee52_fbx/RootNode/door/handle/handle_door1_0/StaticBody3D" unique_id=1500578998]
 shape = SubResource("BoxShape3D_tgw3l")
-
-[node name="Ghost_Lily" parent="." unique_id=1907053835 instance=ExtResource("2_hi7j2")]
-transform = Transform3D(0.079999946, 0, 9.0617825e-05, 0, 0.08, 0, -9.0617825e-05, 0, 0.079999946, -4.1098185, 0.611874, 12.06723)
 
 [node name="Player" parent="." unique_id=810453740 instance=ExtResource("3_ik1yt")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -6.3125525, 0.6405791, 9.158136)
