@@ -8,7 +8,7 @@
 [ext_resource type="PackedScene" uid="uid://ckrvppb612alg" path="res://Assets/chair/scene.gltf" id="6_chair"]
 [ext_resource type="PackedScene" uid="uid://brjw4dqx6hb1e" path="res://Assets/light/scene.gltf" id="7_lamp"]
 [ext_resource type="PackedScene" uid="uid://e8hfcj4ag5ra" path="res://Assets/street_lamp/street_lamp_02_1k.gltf" id="8_streetlamp"]
-[ext_resource type="PackedScene" uid="uid://clt46nq5vfrx3" path="res://Assets/Hunter/hunteranim/cac-1794568885073.gltf" id="11_hunter_model"]
+[ext_resource type="PackedScene" uid="uid://quhfg8f7fwfx" path="res://Scenes/hunter.scn" id="11_hunter_model"]
 [ext_resource type="Script" uid="uid://8qpku0k3sa4e" path="res://Scripts/hunter_animator.gd" id="12_hunter_animator"]
 [ext_resource type="Texture2D" uid="uid://vqfjgj3rfvev" path="res://Assets/Sky/rogland_clear_night_1k.hdr" id="13_night_sky"]
 
@@ -28,8 +28,8 @@ ambient_light_energy = 0.42
 tonemap_mode = 2
 
 [sub_resource type="NavigationMesh" id="NavigationMesh"]
-vertices = PackedVector3Array(-9.2, 0.05, -7.2, 9.2, 0.05, -7.2, 9.2, 0.05, -1.5, -9.2, 0.05, -1.5, 2.5, 0.05, -1.5, 9.2, 0.05, -1.5, 9.2, 0.05, 1.5, 2.5, 0.05, 1.5, -9.2, 0.05, 1.5, 9.2, 0.05, 1.5, 9.2, 0.05, 7.2, -9.2, 0.05, 7.2, -9.2, 0.05, -1.5, -2.5, 0.05, -1.5, -2.5, 0.05, 1.5, -9.2, 0.05, 1.5)
-polygons = [PackedInt32Array(0, 1, 2), PackedInt32Array(0, 2, 3), PackedInt32Array(4, 5, 6), PackedInt32Array(4, 6, 7), PackedInt32Array(8, 9, 10), PackedInt32Array(8, 10, 11), PackedInt32Array(12, 13, 14), PackedInt32Array(12, 14, 15)]
+vertices = PackedVector3Array(-9.2, 0.05, -7.2, -1.675, 0.05, -7.2, -1.675, 0.05, -5.55, -9.2, 0.05, -5.55, -9.2, 0.05, -5.55, -1.675, 0.05, -5.55, -1.675, 0.05, 7.2, -9.2, 0.05, 7.2, -1.675, 0.05, -7.2, -1.325, 0.05, -7.2, -1.325, 0.05, -5.55, -1.675, 0.05, -5.55, -1.325, 0.05, -7.2, 2.5, 0.05, -7.2, 2.5, 0.05, -5.55, -1.325, 0.05, -5.55, -1.325, 0.05, -5.55, 2.5, 0.05, -5.55, 2.5, 0.05, -1.5, -1.325, 0.05, -1.5, -1.325, 0.05, 1.5, 2.5, 0.05, 1.5, 2.5, 0.05, 5.55, -1.325, 0.05, 5.55, -1.325, 0.05, 5.55, 2.5, 0.05, 5.55, 2.5, 0.05, 7.2, -1.325, 0.05, 7.2, 2.5, 0.05, -7.2, 4.825, 0.05, -7.2, 4.825, 0.05, -5.55, 2.5, 0.05, -5.55, 2.5, 0.05, -5.55, 4.825, 0.05, -5.55, 4.825, 0.05, -1.5, 2.5, 0.05, -1.5, 2.5, 0.05, -1.5, 4.825, 0.05, -1.5, 4.825, 0.05, 1.5, 2.5, 0.05, 1.5, 2.5, 0.05, 1.5, 4.825, 0.05, 1.5, 4.825, 0.05, 5.55, 2.5, 0.05, 5.55, 2.5, 0.05, 5.55, 4.825, 0.05, 5.55, 4.825, 0.05, 7.2, 2.5, 0.05, 7.2, 4.825, 0.05, 5.55, 5.175, 0.05, 5.55, 5.175, 0.05, 7.2, 4.825, 0.05, 7.2, 5.175, 0.05, -7.2, 9.2, 0.05, -7.2, 9.2, 0.05, 5.55, 5.175, 0.05, 5.55, 5.175, 0.05, 5.55, 9.2, 0.05, 5.55, 9.2, 0.05, 7.2, 5.175, 0.05, 7.2)
+polygons = [PackedInt32Array(0, 1, 2), PackedInt32Array(0, 2, 3), PackedInt32Array(4, 5, 6), PackedInt32Array(4, 6, 7), PackedInt32Array(8, 9, 10), PackedInt32Array(8, 10, 11), PackedInt32Array(12, 13, 14), PackedInt32Array(12, 14, 15), PackedInt32Array(16, 17, 18), PackedInt32Array(16, 18, 19), PackedInt32Array(20, 21, 22), PackedInt32Array(20, 22, 23), PackedInt32Array(24, 25, 26), PackedInt32Array(24, 26, 27), PackedInt32Array(28, 29, 30), PackedInt32Array(28, 30, 31), PackedInt32Array(32, 33, 34), PackedInt32Array(32, 34, 35), PackedInt32Array(36, 37, 38), PackedInt32Array(36, 38, 39), PackedInt32Array(40, 41, 42), PackedInt32Array(40, 42, 43), PackedInt32Array(44, 45, 46), PackedInt32Array(44, 46, 47), PackedInt32Array(48, 49, 50), PackedInt32Array(48, 50, 51), PackedInt32Array(52, 53, 54), PackedInt32Array(52, 54, 55), PackedInt32Array(56, 57, 58), PackedInt32Array(56, 58, 59)]
 agent_height = 1.8
 agent_radius = 0.35
 agent_max_climb = 0.4
@@ -84,15 +84,6 @@ size = Vector3(2.5, 2.2, 2.5)
 
 [sub_resource type="PlaneMesh" id="RoomFloorMesh"]
 size = Vector2(20, 16)
-
-[sub_resource type="CylinderMesh" id="TentacleMesh"]
-top_radius = 0.08
-bottom_radius = 0.14
-height = 1.2
-
-[sub_resource type="StandardMaterial3D" id="HunterMaterial"]
-albedo_color = Color(0.48, 0.045, 0.055, 1)
-roughness = 0.72
 
 [sub_resource type="CapsuleShape3D" id="HunterShape"]
 radius = 0.42
@@ -231,15 +222,24 @@ mesh = SubResource("UnitBoxMesh")
 [node name="CollisionShape3D" type="CollisionShape3D" parent="Walls/EastHeader/StaticBody3D" unique_id=1124796428]
 shape = SubResource("UnitBoxShape")
 
-[node name="EntryDoor" type="MeshInstance3D" parent="." unique_id=881377481]
-transform = Transform3D(2.7, 0, 0, 0, 2.2, 0, 0, 0, 0.12, 0, 1.1, -7.82)
-material_override = SubResource("DoorMaterial")
+[node name="MazeWallA" type="MeshInstance3D" parent="Walls"]
+transform = Transform3D(0.35, 0, 0, 0, 4.2, 0, 0, 0, 12.2, -1.5, 2.1, 0.9)
+material_override = SubResource("WallMaterial")
 mesh = SubResource("UnitBoxMesh")
 
-[node name="EntryDoorBody" type="StaticBody3D" parent="." unique_id=860662678]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.1, -7.82)
+[node name="StaticBody3D" type="StaticBody3D" parent="Walls/MazeWallA"]
 
-[node name="CollisionShape3D" type="CollisionShape3D" parent="EntryDoorBody" unique_id=454872090]
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Walls/MazeWallA/StaticBody3D"]
+shape = SubResource("UnitBoxShape")
+
+[node name="MazeWallB" type="MeshInstance3D" parent="Walls"]
+transform = Transform3D(0.35, 0, 0, 0, 4.2, 0, 0, 0, 12.2, 5, 2.1, -0.9)
+material_override = SubResource("WallMaterial")
+mesh = SubResource("UnitBoxMesh")
+
+[node name="StaticBody3D" type="StaticBody3D" parent="Walls/MazeWallB"]
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Walls/MazeWallB/StaticBody3D"]
 shape = SubResource("UnitBoxShape")
 
 [node name="ExitDoor" type="Node3D" parent="." unique_id=1403604676]
@@ -324,7 +324,7 @@ omni_range = 8.0
 [node name="SafeZones" type="Node3D" parent="." unique_id=138087533]
 
 [node name="SafeZoneA" type="Area3D" parent="SafeZones" unique_id=685632982 groups=["safe_zones"]]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 7.7, 0, 5.7)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 7.7, 0, 6.6)
 collision_layer = 0
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="SafeZones/SafeZoneA" unique_id=936651466]
@@ -336,7 +336,7 @@ transform = Transform3D(0.11, 0, 0, 0, 1, 0, 0, 0, 0.14, 0, 0.02, 0)
 mesh = SubResource("RoomFloorMesh")
 
 [node name="SafeZoneB" type="Area3D" parent="SafeZones" unique_id=1844738977 groups=["safe_zones"]]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -7.7, 0, 5.7)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -7.7, 0, 6.6)
 collision_layer = 0
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="SafeZones/SafeZoneB" unique_id=43510522]
@@ -348,7 +348,7 @@ transform = Transform3D(0.11, 0, 0, 0, 1, 0, 0, 0, 0.14, 0, 0.02, 0)
 mesh = SubResource("RoomFloorMesh")
 
 [node name="SafeZoneC" type="Area3D" parent="SafeZones" unique_id=659237666 groups=["safe_zones"]]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 5.7)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 6.6)
 collision_layer = 0
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="SafeZones/SafeZoneC" unique_id=1509066421]
@@ -368,10 +368,10 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -7, 1, -5)
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 7, 1, -5)
 
 [node name="Waypoint3" type="Marker3D" parent="Waypoints" unique_id=2011975617]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 7, 1, 5)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 7, 1, 6.5)
 
 [node name="Waypoint4" type="Marker3D" parent="Waypoints" unique_id=1423745548]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -7, 1, 5)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -7, 1, 6.5)
 
 [node name="Hunter" type="CharacterBody3D" parent="." unique_id=613081901 node_paths=PackedStringArray("animator")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 7, 1, -5)
@@ -386,16 +386,6 @@ attack_range = 1.35
 walk_speed = 2.1
 auto_start_delay = 2.5
 animator = NodePath("HunterAnimator")
-
-[node name="TentacleLeft" type="MeshInstance3D" parent="Hunter" unique_id=2020241899]
-transform = Transform3D(0.43568245, -0.90010047, 0, 0.90010047, 0.43568245, 0, 0, 0, 1, -0.38, -0.05, 0)
-mesh = SubResource("TentacleMesh")
-surface_material_override/0 = SubResource("HunterMaterial")
-
-[node name="TentacleRight" type="MeshInstance3D" parent="Hunter" unique_id=1323342171]
-transform = Transform3D(0.43568245, 0.90010047, 0, -0.90010047, 0.43568245, 0, 0, 0, 1, 0.38, -0.05, 0)
-mesh = SubResource("TentacleMesh")
-surface_material_override/0 = SubResource("HunterMaterial")
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="Hunter" unique_id=1229950566]
 shape = SubResource("HunterShape")
@@ -412,7 +402,7 @@ path_desired_distance = 0.5
 target_desired_distance = 0.5
 
 [node name="Ghost_Lily" parent="." unique_id=1984808547 instance=ExtResource("3_lily")]
-transform = Transform3D(0.079999946, 0, 9.061783e-05, 0, 0.08, 0, -9.061783e-05, 0, 0.079999946, -5.5, 0.8, 1.5)
+transform = Transform3D(0.079999946, 0, 9.061783e-05, 0, 0.08, 0, -9.061783e-05, 0, 0.079999946, -4.3, 0.8, -0.3)
 
 [node name="Player" parent="." unique_id=1051749708 instance=ExtResource("2_player")]
 transform = Transform3D(0.8, 0, 0, 0, 0.8, 0, 0, 0, 0.8, -5.5, 0.85, 1.5)

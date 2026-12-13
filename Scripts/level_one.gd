@@ -46,6 +46,10 @@ const PATROL_POSITIONS: Array[Vector3] = [
 
 @onready var first_floor: Node3D = $First_Floor
 @onready var player: CharacterBody3D = $Player
+@onready var lily: CharacterBody3D = $Ghost_Lily
+@onready var lily_navigation_agent: NavigationAgent3D = lily.get_node(
+	"NavigationAgent3D"
+) as NavigationAgent3D
 @onready var hunter: CharacterBody3D = _find_hunter_controller()
 @onready var door_leaf: Node3D = $Door/Sketchfab_model/edda2754bf9e423fadf709f11c24ee52_fbx/RootNode/door
 @onready var door_mesh: MeshInstance3D = door_leaf.get_node("door") as MeshInstance3D
@@ -58,6 +62,7 @@ var warning_player: AudioStreamPlayer
 var safe_zones: Array[Area3D] = []
 var hud: CanvasLayer
 var status_label: Label
+var lily_warning_label: Label
 var prompt_label: Label
 var instructions_label: Label
 var fps_label: Label
@@ -73,13 +78,17 @@ var puzzle_open: bool = false
 var door_transition_started: bool = false
 var game_finished: bool = false
 var hunter_detected: bool = false
+var hunter_was_near: bool = false
 var player_reached_safe_zone: bool = false
+var hunter_warning_cooldown: float = 0.0
+var lily_warning_timer: float = 0.0
 var safe_zone_timer: float = 0.0
 var hint_count: int = 0
 var puzzle_hint_timer: float = 0.0
 var fps_timer: float = 0.0
 var low_fps_samples: int = 0
 var high_fps_samples: int = 0
+var navigation_ready: bool = false
 
 
 func _ready() -> void:
@@ -105,6 +114,8 @@ func _ready() -> void:
 	player.add_to_group("players")
 	player.set_meta("is_safe", false)
 	player.call("set_controls_enabled", true)
+	if not player.is_connected("interact_requested", _on_player_interact_requested):
+		player.connect("interact_requested", _on_player_interact_requested)
 	if not hunter.has_method("configure_for_game"):
 		push_error("The Hunter node needs the hunter.gd controller.")
 		return
@@ -125,6 +136,10 @@ func _ready() -> void:
 	var map_rid := navigation_region.get_navigation_map()
 	while map_rid.is_valid() and NavigationServer3D.map_get_iteration_id(map_rid) == 0:
 		await get_tree().physics_frame
+	navigation_ready = map_rid.is_valid()
+	if not navigation_ready:
+		push_error("First_Floor navigation map is unavailable for Lily.")
+		return
 
 	hunter.set("waypoints", patrol_points)
 	hunter.call("configure_for_game", player, safe_zones[0], patrol_points)
@@ -133,6 +148,7 @@ func _ready() -> void:
 	else:
 		push_error("The Hunter controller needs a start_hunt() method.")
 		return
+	lily.global_position = _lily_follow_position()
 	status_label.text = "Find the wall clue, then enter its code at the exit. Stay out of the Hunter's sight."
 	_refresh_prompt()
 
@@ -153,6 +169,8 @@ func _physics_process(delta: float) -> void:
 		return
 
 	_keep_inside_first_floor(player)
+	_update_hunter_warning(delta)
+	_update_lily()
 	_update_hunter_state(delta)
 	_update_hunter_retreat()
 	_update_safe_zone_visuals()
@@ -161,6 +179,11 @@ func _physics_process(delta: float) -> void:
 
 
 func _process(delta: float) -> void:
+	if lily_warning_timer > 0.0:
+		lily_warning_timer = maxf(0.0, lily_warning_timer - delta)
+		if lily_warning_timer == 0.0:
+			lily_warning_label.hide()
+
 	fps_timer += delta
 	if fps_timer >= 0.5:
 		fps_timer = 0.0
@@ -191,18 +214,21 @@ func _process(delta: float) -> void:
 		)
 
 func _unhandled_input(event: InputEvent) -> void:
-	if game_finished or door_transition_started:
+	if not event.is_action_pressed("ui_cancel"):
 		return
 
 	if puzzle_open:
-		if event.is_action_pressed("ui_cancel"):
-			_close_puzzle()
-			get_viewport().set_input_as_handled()
-		return
+		_close_puzzle()
+	else:
+		player.call("toggle_pause_menu")
+	get_viewport().set_input_as_handled()
 
-	if event.is_action_pressed("interact") and _is_near_door():
+
+func _on_player_interact_requested() -> void:
+	if game_finished or door_transition_started or puzzle_open:
+		return
+	if _is_near_door():
 		_open_puzzle()
-		get_viewport().set_input_as_handled()
 
 
 func _build_hud() -> void:
@@ -218,12 +244,27 @@ func _build_hud() -> void:
 	status_label.add_theme_color_override("font_color", Color.WHITE)
 	hud.add_child(status_label)
 
+	lily_warning_label = Label.new()
+	lily_warning_label.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
+	lily_warning_label.position = Vector2(-500, -190)
+	lily_warning_label.size = Vector2(1000, 60)
+	lily_warning_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	lily_warning_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	lily_warning_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	lily_warning_label.add_theme_font_size_override("font_size", 24)
+	lily_warning_label.add_theme_color_override("font_color", Color(0.78, 0.92, 1.0))
+	lily_warning_label.add_theme_color_override("font_shadow_color", Color(0.0, 0.0, 0.0, 0.9))
+	lily_warning_label.add_theme_constant_override("shadow_offset_x", 2)
+	lily_warning_label.add_theme_constant_override("shadow_offset_y", 2)
+	lily_warning_label.hide()
+	hud.add_child(lily_warning_label)
+
 	instructions_label = Label.new()
 	instructions_label.text = (
 		"OBJECTIVE\n"
 		+ "1. Find the wall sign marked LOST.\n"
 		+ "2. Count L, O, S, then T in its sentence (ignore case); enter the four counts at the exit.\n"
-		+ "3. The hunter starts patrolling after 4 seconds; hide in the glowing green zone if he spots you."
+		+ "3. Lily warns when the Hunter is near. Run to the glowing green safe zone if he spots you."
 	)
 	instructions_label.position = Vector2(24, 18)
 	instructions_label.size = Vector2(1080, 106)
@@ -235,9 +276,9 @@ func _build_hud() -> void:
 	hud.add_child(instructions_label)
 
 	var controls_label := Label.new()
-	controls_label.text = "WASD / Arrows: move   Mouse: look   Space: jump   E: interact   Click: capture mouse   Esc: release"
+	controls_label.text = "WASD / Arrows: move   Mouse: look   Space: jump   E: interact   R: look behind   Click: capture mouse   Esc: pause menu"
 	controls_label.position = Vector2(24, 176)
-	controls_label.size = Vector2(900, 30)
+	controls_label.size = Vector2(1200, 30)
 	controls_label.add_theme_font_size_override("font_size", 16)
 	controls_label.add_theme_color_override("font_color", Color.WHITE)
 	hud.add_child(controls_label)
@@ -432,6 +473,75 @@ func _keep_inside_first_floor(body: CharacterBody3D) -> void:
 	body.velocity.z = 0.0
 
 
+func _lily_follow_position() -> Vector3:
+	var player_basis := player.global_transform.basis
+	return (
+		player.global_position
+		- player_basis.x.normalized() * 1.2
+		- player_basis.z.normalized() * 1.8
+	)
+
+
+func _update_lily() -> void:
+	if not navigation_ready or puzzle_open or lily_warning_timer > 0.0:
+		lily.velocity = Vector3.ZERO
+		return
+
+	lily.global_position.y = player.global_position.y
+	var follow_target := _lily_follow_position()
+	if _xz_distance(lily.global_position, follow_target) <= 1.2:
+		lily.velocity = Vector3.ZERO
+		lily.move_and_slide()
+		if lily.has_method("change_state"):
+			lily.call("change_state", 0)
+		return
+
+	lily_navigation_agent.target_position = follow_target
+	var direction := lily_navigation_agent.get_next_path_position() - lily.global_position
+	direction.y = 0.0
+	if direction.length_squared() <= 0.0025:
+		lily.velocity = Vector3.ZERO
+		lily.move_and_slide()
+		return
+
+	direction = direction.normalized()
+	lily.velocity.x = direction.x * 1.8
+	lily.velocity.z = direction.z * 1.8
+	lily.look_at(lily.global_position - direction, Vector3.UP)
+	lily.move_and_slide()
+	if lily.has_method("change_state"):
+		lily.call("change_state", 1)
+
+
+func _update_hunter_warning(delta: float) -> void:
+	hunter_warning_cooldown = maxf(0.0, hunter_warning_cooldown - delta)
+	var hunter_near := (
+		bool(hunter.get("hunt_started"))
+		and not player_reached_safe_zone
+		and _xz_distance(player.global_position, hunter.global_position)
+		<= (HUNTER_WARNING_RESET_DISTANCE if hunter_was_near else HUNTER_WARNING_DISTANCE)
+	)
+
+	if hunter_near and (not hunter_was_near or hunter_warning_cooldown <= 0.0):
+		_show_lily_warning("The Hunter is nearby! Run to the glowing green safe zone.")
+		warning_player.play()
+		hunter_warning_cooldown = HUNTER_WARNING_REPEAT_SECONDS
+	elif not hunter_near and hunter_was_near:
+		warning_player.stop()
+		if not hunter_detected:
+			status_label.text = "Lily: The Hunter moved away. Keep searching for the exit code."
+
+	hunter_was_near = hunter_near
+
+
+func _show_lily_warning(message: String) -> void:
+	lily_warning_label.text = "Lily: " + message
+	lily_warning_label.show()
+	lily_warning_timer = 5.0
+	if lily.has_method("change_state"):
+		lily.call("change_state", 3)
+
+
 func _open_puzzle() -> void:
 	puzzle_open = true
 	puzzle_hint_timer = 0.0
@@ -505,7 +615,7 @@ func _submit_answer(answer: String) -> void:
 
 
 func _is_near_door() -> bool:
-	return player.global_position.distance_to(door_leaf.global_position) <= 3.0
+	return _xz_distance(player.global_position, door_leaf.global_position) <= 3.5
 
 
 func _refresh_prompt() -> void:

@@ -4318,6 +4318,7 @@ metadata/extras = {
 }
 
 [node name="GirlScout" type="MeshInstance3D" parent="AuxScene/Node/Skeleton3D" unique_id=1515863598]
+visible = true
 mesh = SubResource("ArrayMesh_axl4v")
 skin = SubResource("Skin_pwlbn")
 skeleton = NodePath("..")
@@ -4339,3 +4340,10 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.040240288, 9.149841, 0.7180
 shape = SubResource("CapsuleShape3D_0nfyp")
 
 [node name="NavigationAgent3D" type="NavigationAgent3D" parent="." unique_id=1619126447]
+
+[node name="VisibilityLight" type="OmniLight3D" parent="." unique_id=1146093447]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 18, 0)
+light_color = Color(0.55, 0.82, 1, 1)
+light_energy = 1.4
+omni_range = 42.0
+shadow_enabled = false

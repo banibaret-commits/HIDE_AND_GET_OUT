@@ -34,6 +34,7 @@ var low_fps_samples := 0
 var high_fps_samples := 0
 var is_talking := false
 var safe_zone_displayed_hidden := false
+var navigation_ready := false
 
 var ambient_player: AudioStreamPlayer
 var warning_player: AudioStreamPlayer
@@ -57,7 +58,6 @@ const HINTS: Array[String] = [
 
 
 func _ready() -> void:
-	randomize()
 	_build_hud()
 	_start_music(AMBIENT_MUSIC, -19.0, "LevelTwoAmbient")
 
@@ -68,7 +68,15 @@ func _ready() -> void:
 	if safe_zones.is_empty():
 		push_error("Level Two requires at least one safe zone.")
 	else:
-		selected_safe_zone = safe_zones.pick_random()
+		selected_safe_zone = safe_zones[0]
+		var closest_distance := player.global_position.distance_squared_to(
+			selected_safe_zone.global_position
+		)
+		for zone in safe_zones:
+			var distance := player.global_position.distance_squared_to(zone.global_position)
+			if distance < closest_distance:
+				selected_safe_zone = zone
+				closest_distance = distance
 		_set_safe_zone_materials(false)
 		hunter.set("safe_zone", selected_safe_zone)
 
@@ -81,7 +89,20 @@ func _ready() -> void:
 		(warning_player.stream as AudioStreamOggVorbis).loop = true
 
 	player.call("set_controls_enabled", true)
+	if not player.is_connected("interact_requested", _on_player_interact_requested):
+		player.connect("interact_requested", _on_player_interact_requested)
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+	await get_tree().physics_frame
+	var navigation_map := navigation_agent.get_navigation_map()
+	while (
+		navigation_map.is_valid()
+		and NavigationServer3D.map_get_iteration_id(navigation_map) == 0
+	):
+		await get_tree().physics_frame
+	navigation_ready = navigation_map.is_valid()
+	if not navigation_ready:
+		push_error("Level Two requires a ready navigation map for Lily and the Hunter.")
+		return
 	status_label.text = "Follow the four-line clue beside the entrance door, then enter its digits at the exit."
 	_refresh_prompt()
 
@@ -134,16 +155,21 @@ func _physics_process(_delta: float) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if level_complete:
+	if not event.is_action_pressed("ui_cancel"):
 		return
+
 	if puzzle_open:
-		if event.is_action_pressed("ui_cancel"):
-			_close_puzzle()
-			get_viewport().set_input_as_handled()
+		_close_puzzle()
+	else:
+		player.call("toggle_pause_menu")
+	get_viewport().set_input_as_handled()
+
+
+func _on_player_interact_requested() -> void:
+	if level_complete or puzzle_open:
 		return
-	if event.is_action_pressed("interact") and _is_near_exit():
+	if _is_near_exit():
 		_open_puzzle()
-		get_viewport().set_input_as_handled()
 
 
 func _build_hud() -> void:
@@ -175,9 +201,9 @@ func _build_hud() -> void:
 	hud.add_child(instructions_label)
 
 	var controls := Label.new()
-	controls.text = "WASD / Arrows: move   Mouse: look   Space: jump   E: interact   Click: capture mouse   Esc: release"
+	controls.text = "WASD / Arrows: move   Mouse: look   Space: jump   E: interact   R: look behind   Click: capture mouse   Esc: pause menu"
 	controls.position = Vector2(24, 176)
-	controls.size = Vector2(900, 30)
+	controls.size = Vector2(1200, 30)
 	controls.add_theme_font_size_override("font_size", 16)
 	controls.add_theme_color_override("font_color", Color.WHITE)
 	hud.add_child(controls)
@@ -386,11 +412,16 @@ func _set_safe_zone_materials(player_hidden: bool) -> void:
 
 
 func _update_lily() -> void:
-	if navigation_agent == null or is_talking:
+	if not navigation_ready or navigation_agent == null or is_talking:
 		_stop_lily()
 		return
 
-	var follow_target := player.global_position - player.global_transform.basis.z * 1.4
+	lily.global_position.y = player.global_position.y
+	var follow_target := (
+		player.global_position
+		+ player.global_transform.basis.x.normalized() * 1.2
+		- player.global_transform.basis.z.normalized() * 1.8
+	)
 	follow_target.y = lily.global_position.y
 	var hunting := int(hunter.get("current_state")) == 2
 	if hunting and selected_safe_zone != null:
@@ -498,7 +529,7 @@ func _update_hint_button() -> void:
 
 
 func _is_near_exit() -> bool:
-	return player.global_position.distance_to($ExitDoor.global_position) <= 3.0
+	return _xz_distance(player.global_position, $ExitDoor.global_position) <= 3.5
 
 
 func _refresh_prompt() -> void:

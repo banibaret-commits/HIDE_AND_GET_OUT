@@ -146,6 +146,8 @@ var nav_agent: NavigationAgent3D
 func _ready() -> void:
 
 	add_to_group("hunters")
+	_fit_hunter_model()
+	_add_visibility_beacon()
 
 	current_state = State.IDLE
 	start_timer = auto_start_delay
@@ -193,6 +195,52 @@ func _ready() -> void:
 
 	while map_rid.is_valid() and NavigationServer3D.map_get_iteration_id(map_rid) == 0:
 		await get_tree().physics_frame
+
+
+func _fit_hunter_model() -> void:
+	var model := get_node_or_null("HunterModel") as Node3D
+	if model == null:
+		push_error("Hunter needs a HunterModel child.")
+		return
+
+	var model_bounds := AABB()
+	var has_bounds := false
+	for node in model.find_children("*", "VisualInstance3D", true, false):
+		var visual := node as VisualInstance3D
+		var visual_to_model := model.global_transform.affine_inverse() * visual.global_transform
+		var visual_bounds := visual.get_aabb() * visual_to_model
+		if visual_bounds.size.y <= 0.001:
+			continue
+		model_bounds = visual_bounds if not has_bounds else model_bounds.merge(visual_bounds)
+		has_bounds = true
+
+	if not has_bounds:
+		push_error("HunterModel has no visible mesh bounds to fit.")
+		return
+
+	var normalized_scale := 1.85 / model_bounds.size.y
+	model.scale = Vector3.ONE * normalized_scale
+	model.position.y = -model_bounds.position.y * normalized_scale
+
+
+func _add_visibility_beacon() -> void:
+	var beacon := MeshInstance3D.new()
+	beacon.name = "HunterVisibilityBeacon"
+	var sphere := SphereMesh.new()
+	sphere.radius = 0.14
+	sphere.height = 0.28
+	beacon.mesh = sphere
+	beacon.position.y = 2.15
+
+	var material := StandardMaterial3D.new()
+	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	material.albedo_color = Color(1.0, 0.08, 0.04)
+	material.emission_enabled = true
+	material.emission = Color(1.0, 0.02, 0.0)
+	material.emission_energy_multiplier = 2.5
+	beacon.material_override = material
+	beacon.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(beacon)
 
 
 # --------------------------------------------------

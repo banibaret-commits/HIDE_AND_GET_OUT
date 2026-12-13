@@ -8,9 +8,9 @@
 [ext_resource type="PackedScene" uid="uid://quhfg8f7fwfx" path="res://Scenes/hunter.scn" id="7_3lrk7"]
 [ext_resource type="Script" uid="uid://befvi7sjesdal" path="res://Scripts/level_one.gd" id="8_level_one"]
 [ext_resource type="Script" uid="uid://cwdigpmmumfpu" path="res://Scripts/hunter.gd" id="9_hunter"]
-[ext_resource type="PackedScene" uid="uid://clt46nq5vfrx3" path="res://Assets/Hunter/hunteranim/cac-1794568885073.gltf" id="10_hunter_model"]
 [ext_resource type="Script" uid="uid://8qpku0k3sa4e" path="res://Scripts/hunter_animator.gd" id="11_hunter_animator"]
 [ext_resource type="Texture2D" uid="uid://vqfjgj3rfvev" path="res://Assets/Sky/rogland_clear_night_1k.hdr" id="12_night_sky"]
+[ext_resource type="PackedScene" uid="uid://bgsm04wa6hvra" path="res://Scenes/ghost_lily.tscn" id="13_lily"]
 
 [sub_resource type="BoxShape3D" id="LevelOneFloorShape"]
 size = Vector3(20, 0.2, 30)
@@ -311,6 +311,9 @@ shape = SubResource("BoxShape3D_tgw3l")
 [node name="Player" parent="." unique_id=810453740 instance=ExtResource("3_ik1yt")]
 transform = Transform3D(-0.8, 0, 0, 0, 0.8, 0, 0, 0, -0.8, -6.3125525, 1.2425041, 10.528044)
 
+[node name="Ghost_Lily" parent="." instance=ExtResource("13_lily")]
+transform = Transform3D(0.08, 0, 0, 0, 0.08, 0, 0, 0, 0.08, -5.1, 0.8, 12.3)
+
 [node name="ClueBoard" type="MeshInstance3D" parent="." unique_id=1742521899]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -6.5, 2.2, 13.2)
 material_override = SubResource("LevelOneClueBoardMaterial")
@@ -362,7 +365,7 @@ shape = SubResource("LevelOneHunterShape")
 script = ExtResource("11_hunter_animator")
 anim_player = NodePath("../HunterModel/AnimationPlayer")
 
-[node name="HunterModel" parent="Hunter" unique_id=1171975 instance=ExtResource("10_hunter_model")]
+[node name="HunterModel" parent="Hunter" unique_id=1171975 instance=ExtResource("7_3lrk7")]
 transform = Transform3D(0.01, 0, 0, 0, 0.01, 0, 0, 0, 0.01, 0, -1, 0)
 
 [node name="NavigationAgent3D" type="NavigationAgent3D" parent="Hunter" unique_id=530801]
