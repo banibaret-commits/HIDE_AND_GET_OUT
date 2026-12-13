@@ -1,6 +1,8 @@
 
 extends CharacterBody3D
 
+signal player_caught
+
 enum State {
 	IDLE,
 	WALKING,
@@ -134,7 +136,7 @@ var game_over_label: Label
 # NAVIGATION
 # --------------------------------------------------
 
-@onready var nav_agent: NavigationAgent3D = $NavigationAgent3D
+var nav_agent: NavigationAgent3D
 
 
 # --------------------------------------------------
@@ -147,6 +149,12 @@ func _ready() -> void:
 
 	current_state = State.IDLE
 	start_timer = auto_start_delay
+
+	nav_agent = get_node_or_null("NavigationAgent3D") as NavigationAgent3D
+	if nav_agent == null:
+		nav_agent = NavigationAgent3D.new()
+		nav_agent.name = "NavigationAgent3D"
+		add_child(nav_agent)
 
 	nav_agent.path_desired_distance = 1.0
 	nav_agent.target_desired_distance = 0.5
@@ -610,7 +618,9 @@ func finish_attack() -> void:
 	# Make the player disappear.
 	if player != null:
 
-		player.visible = false
+		for node in player.find_children("*", "VisualInstance3D", true, false):
+			var visual := node as VisualInstance3D
+			visual.visible = false
 		disable_player_collisions(player)
 
 		player.set_process(false)
@@ -618,6 +628,7 @@ func finish_attack() -> void:
 
 	# Display the Game Over message.
 	show_game_over()
+	player_caught.emit()
 
 
 func disable_player_collisions(node: Node) -> void:
@@ -720,7 +731,38 @@ func is_player_in_safe_zone() -> bool:
 	if not player is PhysicsBody3D:
 		return false
 
-	return safe_zone.overlaps_body(player)
+	var body_shape := player.get_node_or_null("CollisionShape3D") as CollisionShape3D
+	var zone_shape := safe_zone.get_node_or_null("CollisionShape3D") as CollisionShape3D
+	if body_shape == null or zone_shape == null or not zone_shape.shape is BoxShape3D:
+		return safe_zone.overlaps_body(player)
+
+	var body_extents := Vector3.ZERO
+	var body_basis := body_shape.global_transform.basis
+	var shape := body_shape.shape
+	if shape is CapsuleShape3D:
+		var capsule_shape := shape as CapsuleShape3D
+		var radius_scale := maxf(body_basis.x.length(), body_basis.z.length())
+		body_extents.x = capsule_shape.radius * radius_scale
+		body_extents.z = capsule_shape.radius * radius_scale
+		body_extents.y = maxf(capsule_shape.height * body_basis.y.length() * 0.5, body_extents.x)
+	elif shape is BoxShape3D:
+		var box_shape := shape as BoxShape3D
+		body_extents = box_shape.size * 0.5
+	else:
+		return safe_zone.overlaps_body(player)
+
+	var local_center := zone_shape.to_local(body_shape.global_position)
+	var zone_box := zone_shape.shape as BoxShape3D
+	var zone_extents := zone_box.size * 0.5
+	var available_extents := zone_extents - body_extents
+	return (
+		available_extents.x >= 0.0
+		and available_extents.y >= 0.0
+		and available_extents.z >= 0.0
+		and absf(local_center.x) <= available_extents.x
+		and absf(local_center.y) <= available_extents.y
+		and absf(local_center.z) <= available_extents.z
+	)
 
 
 # ==================================================
@@ -753,9 +795,10 @@ func set_next_waypoint() -> void:
 		push_warning("No waypoints assigned!")
 		return
 
-	current_waypoint_index = (
-		current_waypoint_index + 1
-	) % waypoints.size()
+	var next_index := randi_range(0, waypoints.size() - 1)
+	if waypoints.size() > 1 and next_index == current_waypoint_index:
+		next_index = (next_index + randi_range(1, waypoints.size() - 1)) % waypoints.size()
+	current_waypoint_index = next_index
 
 	var next_waypoint: Marker3D = waypoints[current_waypoint_index]
 
