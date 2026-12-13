@@ -1,6 +1,7 @@
 [gd_scene format=3 uid="uid://cthx8mhjygri8"]
 
 [ext_resource type="PackedScene" uid="uid://ctkvujdfecatk" path="res://Scenes/player.tscn" id="1_player"]
+[ext_resource type="PackedScene" path="res://Scenes/hunter.tscn" id="2_hriis"]
 
 [sub_resource type="ProceduralSkyMaterial" id="ProceduralSkyMaterial_v3y8i"]
 sky_horizon_color = Color(0.66224277, 0.6717428, 0.6867428, 1)
@@ -39,3 +40,6 @@ shape = SubResource("BoxShape3D_fdhi1")
 
 [node name="Player" parent="." unique_id=925263608 instance=ExtResource("1_player")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.05, 0)
+
+[node name="Hunter" parent="." unique_id=1151626801 instance=ExtResource("2_hriis")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.1111388, 1.0147384, 8.143862)

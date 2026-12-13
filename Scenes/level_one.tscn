@@ -5,7 +5,7 @@
 [ext_resource type="Texture2D" uid="uid://ba16p0h74eu3p" path="res://Assets/Level_one/door/textures/door1_baseColor.png" id="4_gni6d"]
 [ext_resource type="Texture2D" uid="uid://254e8etglqy3" path="res://Assets/Level_one/door/textures/door1_metallicRoughness.png" id="5_3lrk7"]
 [ext_resource type="Texture2D" uid="uid://b3ypu16adb8at" path="res://Assets/Level_one/door/textures/door1_normal.png" id="6_y3aq0"]
-[ext_resource type="PackedScene" uid="uid://quhfg8f7fwfx" path="res://Scenes/hunter.scn" id="7_3lrk7"]
+[ext_resource type="PackedScene" path="res://Scenes/hunter.tscn" id="7_3lrk7"]
 [ext_resource type="Script" uid="uid://befvi7sjesdal" path="res://Scripts/level_one.gd" id="8_level_one"]
 
 [sub_resource type="ProceduralSkyMaterial" id="ProceduralSkyMaterial_b7vm3"]

@@ -11,6 +11,8 @@
 
 [sub_resource type="Theme" id="Theme_ciryo"]
 
+[sub_resource type="Theme" id="Theme_hriis"]
+
 [node name="GhostDialogue" type="CanvasLayer" unique_id=350621711]
 script = ExtResource("1_2icm1")
 
@@ -25,9 +27,9 @@ modulate = Color(0.5075655, 0.79505634, 0.99173814, 1)
 material = SubResource("CanvasItemMaterial_2icm1")
 layout_mode = 0
 offset_left = 1.0
-offset_top = 497.0
+offset_top = 527.0
 offset_right = 907.0
-offset_bottom = 605.0
+offset_bottom = 635.0
 theme = SubResource("Theme_ofc67")
 
 [node name="VBoxContainer" type="VBoxContainer" parent="Control/Panel" unique_id=1388751111]
@@ -39,7 +41,7 @@ theme = SubResource("Theme_ciryo")
 
 [node name="SpeakerLabel" type="Label" parent="Control/Panel/VBoxContainer" unique_id=1922032337]
 layout_mode = 2
-theme = ExtResource("2_ds08e")
+theme = SubResource("Theme_hriis")
 theme_override_font_sizes/font_size = 30
 text = "Lily:"
 

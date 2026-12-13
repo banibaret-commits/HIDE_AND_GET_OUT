@@ -19,6 +19,7 @@ enum LilyState {
 @export_group("Characters")
 @export var player: CharacterBody3D
 @export var lily: CharacterBody3D
+@export var hunter: CharacterBody3D
 
 @export_group("UI")
 @export var dialogue: CanvasLayer
@@ -39,6 +40,17 @@ enum LilyState {
 @export var dialogue_duration: float = 6.0
 
 # --------------------------------------------------
+# HUNTER PATROL SETTINGS
+# --------------------------------------------------
+
+@export_group("Hunter Patrol")
+@export var hunter_patrol_speed: float = 2.0
+@export var hunter_patrol_radius: float = 18.0
+@export var hunter_arrival_distance: float = 1.0
+@export var hunter_min_wait_time: float = 1.0
+@export var hunter_max_wait_time: float = 3.0
+
+# --------------------------------------------------
 # DOOR SETTINGS
 # --------------------------------------------------
 
@@ -51,6 +63,13 @@ enum LilyState {
 # --------------------------------------------------
 
 var navigation_agent: NavigationAgent3D
+
+var hunter_navigation_agent: NavigationAgent3D
+var hunter_animator: Node
+
+var hunter_patrol_center: Vector3
+var hunter_wait_timer: float = 0.0
+var hunter_has_target: bool = false
 
 var door_prompt: Label
 var keypad_layer: CanvasLayer
@@ -106,6 +125,9 @@ func _ready() -> void:
 	if lily == null:
 		lily = get_node_or_null("Ghost_Lily") as CharacterBody3D
 
+	if hunter == null:
+		hunter = get_node_or_null("Hunter") as CharacterBody3D
+
 	if dialogue == null:
 		dialogue = get_node_or_null("GhostDialogue") as CanvasLayer
 
@@ -134,6 +156,9 @@ func _ready() -> void:
 		push_error("Lily needs a NavigationAgent3D child.")
 		return
 
+	# Initialize Hunter patrol.
+	_setup_hunter()
+
 	dialogue.call("hide_message")
 
 	_create_door_prompt()
@@ -142,14 +167,149 @@ func _ready() -> void:
 
 
 # --------------------------------------------------
+# HUNTER INITIALIZATION
+# --------------------------------------------------
+
+func _setup_hunter() -> void:
+	if hunter == null:
+		push_error("Level Three: Hunter reference is missing.")
+		return
+
+	hunter_navigation_agent = hunter.get_node_or_null("NavigationAgent3D") as NavigationAgent3D
+
+	if hunter_navigation_agent == null:
+		push_error("Hunter needs a NavigationAgent3D child.")
+		return
+
+	hunter_patrol_center = hunter.global_position
+
+	# Find the existing HunterAnimator node.
+	hunter_animator = hunter.find_child("HunterAnimator", true, false)
+
+	# Start patrolling.
+	_choose_hunter_patrol_target()
+
+
+# --------------------------------------------------
+# HUNTER PATROL
+# --------------------------------------------------
+
+func _update_hunter_patrol(delta: float) -> void:
+	if hunter == null or hunter_navigation_agent == null:
+		return
+
+	if game_finished:
+		return
+
+	# Wait briefly before choosing another destination.
+	if hunter_wait_timer > 0.0:
+		hunter_wait_timer -= delta
+
+		hunter.velocity.x = 0.0
+		hunter.velocity.z = 0.0
+		hunter.move_and_slide()
+
+		_play_hunter_idle()
+		return
+
+	# Select a new destination if necessary.
+	if not hunter_has_target:
+		_choose_hunter_patrol_target()
+		return
+
+	# Check whether the Hunter reached its destination.
+	if not hunter_navigation_agent.is_navigation_finished():
+		var distance_to_target := _xz_distance(
+			hunter.global_position,
+			hunter_navigation_agent.target_position
+		)
+
+		if distance_to_target <= hunter_arrival_distance:
+			_finish_hunter_patrol_target()
+			return
+
+	# Move toward the next navigation point.
+	var next_position := hunter_navigation_agent.get_next_path_position()
+
+	var direction := next_position - hunter.global_position
+	direction.y = 0.0
+
+	if direction.length() <= 0.05:
+		hunter.velocity.x = 0.0
+		hunter.velocity.z = 0.0
+	else:
+		direction = direction.normalized()
+
+		hunter.velocity.x = direction.x * hunter_patrol_speed
+		hunter.velocity.z = direction.z * hunter_patrol_speed
+
+		hunter.look_at(
+			hunter.global_position - direction,
+			Vector3.UP
+		)
+
+		hunter.move_and_slide()
+		_play_hunter_walk()
+
+
+func _choose_hunter_patrol_target() -> void:
+	if hunter_navigation_agent == null:
+		return
+
+	# Generate a random point around the patrol centre.
+	var angle := randf_range(0.0, TAU)
+	var radius := sqrt(randf()) * hunter_patrol_radius
+
+	var patrol_point := hunter_patrol_center + Vector3(
+		cos(angle) * radius,
+		0.0,
+		sin(angle) * radius
+	)
+
+	hunter_navigation_agent.target_position = patrol_point
+	hunter_has_target = true
+
+
+func _finish_hunter_patrol_target() -> void:
+	hunter.velocity.x = 0.0
+	hunter.velocity.z = 0.0
+	hunter.move_and_slide()
+
+	hunter_has_target = false
+
+	hunter_wait_timer = randf_range(
+		hunter_min_wait_time,
+		hunter_max_wait_time
+	)
+
+	_play_hunter_idle()
+
+
+# --------------------------------------------------
+# HUNTER ANIMATIONS
+# USES YOUR EXISTING ANIMATOR METHODS
+# --------------------------------------------------
+
+func _play_hunter_idle() -> void:
+	if hunter_animator != null and hunter_animator.has_method("play_idle"):
+		hunter_animator.call("play_idle")
+
+
+func _play_hunter_walk() -> void:
+	if hunter_animator != null and hunter_animator.has_method("play_walk"):
+		hunter_animator.call("play_walk")
+
+
+# --------------------------------------------------
 # PHYSICS PROCESS
 # --------------------------------------------------
 
-func _physics_process(_delta: float) -> void:
+func _physics_process(delta: float) -> void:
 	if player == null or lily == null or game_finished:
 		return
 
 	_update_lily()
+	_update_hunter_patrol(delta)
 
 
 # --------------------------------------------------
@@ -189,7 +349,6 @@ func _input(event: InputEvent) -> void:
 	if game_finished:
 		return
 
-	# Close the keypad with Escape.
 	if keypad_open:
 		var cancel_pressed := event.is_action_pressed("ui_cancel")
 
@@ -203,7 +362,6 @@ func _input(event: InputEvent) -> void:
 
 		return
 
-	# Detect E directly, without requiring an Input Map action.
 	var interact_pressed := event.is_action_pressed("interact")
 
 	if event is InputEventKey:
@@ -220,7 +378,6 @@ func _input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 		return
 
-	# Otherwise interact with Lily.
 	if _is_near_lily():
 		_give_random_hint()
 		get_viewport().set_input_as_handled()

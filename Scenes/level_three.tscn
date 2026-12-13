@@ -6,6 +6,7 @@
 [ext_resource type="PackedScene" uid="uid://bgsm04wa6hvra" path="res://Scenes/ghost_lily.tscn" id="3_rm1v0"]
 [ext_resource type="PackedScene" uid="uid://chk371paiqxd2" path="res://Scenes/ghost_dialogue.tscn" id="5_h1s7m"]
 [ext_resource type="PackedScene" uid="uid://bp7724kyc27wi" path="res://Assets/Level_one/door/scene.gltf" id="6_h1s7m"]
+[ext_resource type="AudioStream" uid="uid://bjtjatvuotw3e" path="res://Assets/Horror SFX Volume 1 - Drones 1 OGG/Horror Pack 1/Drones/horror_01_drone_05.ogg" id="7_audio"]
 
 [node name="level_three" type="Node3D" unique_id=837423816 node_paths=PackedStringArray("player", "lily", "dialogue", "door")]
 script = ExtResource("1_300rn")
@@ -13,6 +14,11 @@ player = NodePath("Player")
 lily = NodePath("Ghost_Lily")
 dialogue = NodePath("GhostDialogue")
 door = NodePath("Sketchfab_Scene")
+
+[node name="BackgroundMusic" type="AudioStreamPlayer" parent="." unique_id=2132973606]
+stream = ExtResource("7_audio")
+volume_db = -8.0
+autoplay = true
 
 [node name="Floor_1" parent="." unique_id=2990764 instance=ExtResource("1_gwi7b")]
 
