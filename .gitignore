@@ -1,3 +1,10 @@
 # Godot 4+ specific ignores
 .godot/
 /android/
+
+/Scenes/hunter.scn.bak
+/Scenes/level_one.tscn.bak
+/Scenes/level_two.tscn.bak
+/Scenes/player.tscn.bak
+/Scenes/level_one.tscn.bak
+/Scripts/level_two.gd.bak
