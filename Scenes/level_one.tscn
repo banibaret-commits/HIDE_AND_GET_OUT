@@ -5,7 +5,7 @@
 [ext_resource type="Texture2D" uid="uid://ba16p0h74eu3p" path="res://Assets/Level_one/door/textures/door1_baseColor.png" id="4_gni6d"]
 [ext_resource type="Texture2D" uid="uid://254e8etglqy3" path="res://Assets/Level_one/door/textures/door1_metallicRoughness.png" id="5_3lrk7"]
 [ext_resource type="Texture2D" uid="uid://b3ypu16adb8at" path="res://Assets/Level_one/door/textures/door1_normal.png" id="6_y3aq0"]
-[ext_resource type="PackedScene" path="res://Scenes/hunter.scn" id="7_3lrk7"]
+[ext_resource type="PackedScene" uid="uid://quhfg8f7fwfx" path="res://Scenes/hunter.scn" id="7_3lrk7"]
 [ext_resource type="Script" uid="uid://befvi7sjesdal" path="res://Scripts/level_one.gd" id="8_level_one"]
 [ext_resource type="Script" uid="uid://cwdigpmmumfpu" path="res://Scripts/hunter.gd" id="9_hunter"]
 [ext_resource type="Script" uid="uid://8qpku0k3sa4e" path="res://Scripts/hunter_animator.gd" id="11_hunter_animator"]
@@ -171,13 +171,6 @@ shadow_mesh = SubResource("ArrayMesh_nvx5v")
 [sub_resource type="BoxShape3D" id="BoxShape3D_tgw3l"]
 size = Vector3(20.80535, 4, 23.357124)
 
-[sub_resource type="StandardMaterial3D" id="LevelOneClueBoardMaterial"]
-albedo_color = Color(0.075, 0.09, 0.13, 1)
-roughness = 0.88
-
-[sub_resource type="BoxMesh" id="LevelOneClueBoardMesh"]
-size = Vector3(5.2, 2, 0.12)
-
 [sub_resource type="CapsuleShape3D" id="LevelOneHunterShape"]
 radius = 0.32
 height = 1.9
@@ -218,7 +211,7 @@ material_override = SubResource("LevelOneCeilingMaterial")
 mesh = SubResource("LevelOneCeilingMesh")
 
 [node name="First_Floor" parent="." unique_id=1159098477 instance=ExtResource("1_lvfns")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1, 0, 3)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.0074201, 0, 3.0248852)
 
 [node name="SafeZones" type="Node3D" parent="First_Floor" unique_id=1770520734]
 
@@ -309,31 +302,13 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 8.402198, -0.0033414364, 0)
 shape = SubResource("BoxShape3D_tgw3l")
 
 [node name="Player" parent="." unique_id=810453740 instance=ExtResource("3_ik1yt")]
-transform = Transform3D(-0.8, 0, 0, 0, 0.8, 0, 0, 0, -0.8, -6.3125525, 0.12, 10.528044)
+transform = Transform3D(-0.8, 0, 0, 0, 0.8, 0, 0, 0, -0.8, -6.3125525, 0.21966243, 10.369293)
 speed = null
 jump_velocity = null
 mouse_sensitivity = null
 
 [node name="Ghost_Lily" parent="." unique_id=759067221 instance=ExtResource("13_lily")]
 transform = Transform3D(0.01, 0, 0, 0, 0.01, 0, 0, 0, 0.01, -5.1, 0.8, 12.3)
-
-[node name="ClueBoard" type="MeshInstance3D" parent="." unique_id=1742521899]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -6.5, 2.2, 13.2)
-material_override = SubResource("LevelOneClueBoardMaterial")
-cast_shadow = 0
-mesh = SubResource("LevelOneClueBoardMesh")
-
-[node name="ClueText" type="Label3D" parent="ClueBoard" unique_id=2020194115]
-transform = Transform3D(-1, 0, -3.2584137e-07, 0, 1, 0, 3.2584137e-07, 0, -1, 0, 0, 0.07)
-billboard = 1
-modulate = Color(0.92, 0.88, 0.75, 1)
-outline_modulate = Color(0.025, 0.035, 0.055, 1)
-text = "WALL CLUE: LOST
-At the old hall, one lost note can hold a key
-left near it; that key aids a dark man
-in a red den each day."
-font_size = 30
-outline_size = 6
 
 [node name="Waypoints" type="Node3D" parent="." unique_id=1582800935]
 
