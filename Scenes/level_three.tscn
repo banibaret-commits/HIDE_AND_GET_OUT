@@ -19,6 +19,7 @@ door = NodePath("Sketchfab_Scene")
 stream = ExtResource("7_audio")
 volume_db = -8.0
 autoplay = true
+parameters/looping = true
 
 [node name="Floor_1" parent="." unique_id=2990764 instance=ExtResource("1_gwi7b")]
 

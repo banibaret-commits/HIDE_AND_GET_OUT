@@ -13,7 +13,7 @@ dest_files=["res://.godot/imported/horror_01_drone_05.ogg-bb9e53d96fb5fe615e2d4d
 [params]
 
 loop=false
-loop_offset=0
-bpm=0
+loop_offset=0.0
+bpm=0.0
 beat_count=0
 bar_beats=4
